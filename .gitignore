@@ -1,0 +1,26 @@
+# Local credentials / config
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+*.jks
+# Build and caches
+**/target/
+**/node_modules/
+**/.angular/
+**/dist/
+**/coverage/
+**/playwright-report/
+**/test-results/
+.idea/
+.vscode/*.local.json
+*.log
+# Local data (avoid committing source or derived data)
+/local-data/
+/volumes/
+/tmp/
+*.parquet
+*.duckdb
+*.duckdb.wal

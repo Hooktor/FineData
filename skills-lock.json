@@ -1,0 +1,138 @@
+{
+  "version": 2,
+  "skills": {
+    "api-versioning": {
+      "source": "rrezartprebreza/spring-boot-skills",
+      "commit": "b90c3dbd9699c0d0bfb81660c857ef58262168e6",
+      "sourceType": "github",
+      "skillPath": "skills/spring-boot-3/api-versioning/SKILL.md",
+      "computedHash": "145ffd9283919f7f6c467df6f9401f1375c20a28fc0ffb2c30d5f50489e9f00e"
+    },
+    "async-execution": {
+      "source": "rrezartprebreza/spring-boot-skills",
+      "commit": "b90c3dbd9699c0d0bfb81660c857ef58262168e6",
+      "sourceType": "github",
+      "skillPath": "skills/spring-boot-3/async-execution/SKILL.md",
+      "computedHash": "3820933859f81d77c89c4e8c14477f37571721a2804977e00ccfcf226fa1f11a"
+    },
+    "configuration-properties": {
+      "source": "rrezartprebreza/spring-boot-skills",
+      "commit": "b90c3dbd9699c0d0bfb81660c857ef58262168e6",
+      "sourceType": "github",
+      "skillPath": "skills/spring-boot-3/configuration-properties/SKILL.md",
+      "computedHash": "f7150bb32297392b26a1ee2d4dd5c705485425f473da0dbbba4b3006277736b3"
+    },
+    "event-driven-messaging": {
+      "source": "rrezartprebreza/spring-boot-skills",
+      "commit": "b90c3dbd9699c0d0bfb81660c857ef58262168e6",
+      "sourceType": "github",
+      "skillPath": "skills/spring-boot-3/event-driven-messaging/SKILL.md",
+      "computedHash": "26fa64bf9150f91d67a6719f324a432e8a15a377a24250bd24a02b9df92029b5"
+    },
+    "flyway-migrations": {
+      "source": "rrezartprebreza/spring-boot-skills",
+      "commit": "b90c3dbd9699c0d0bfb81660c857ef58262168e6",
+      "sourceType": "github",
+      "skillPath": "skills/spring-boot-3/flyway-migrations/SKILL.md",
+      "computedHash": "a5395c84cf37975ef1d08fe46ad6d19439ab15783117c323ab4c973c86db69df"
+    },
+    "idempotency-patterns": {
+      "source": "rrezartprebreza/spring-boot-skills",
+      "commit": "b90c3dbd9699c0d0bfb81660c857ef58262168e6",
+      "sourceType": "github",
+      "skillPath": "skills/spring-boot-3/idempotency-patterns/SKILL.md",
+      "computedHash": "83f0f785468df9d2f95a0226e29219462baaa758e0dad2d86dc1740ac07f3bc3"
+    },
+    "impeccable": {
+      "source": "pbakaus/impeccable",
+      "commit": "89dd7ea1627fa5a68fc528212293fa9e46ee8972",
+      "sourceType": "github",
+      "skillPath": ".agents/skills/impeccable/SKILL.md",
+      "computedHash": "f67882e6c8a0707b0451dcf5e39ad8c592e04099987d5fc0fdbfca7e31752ae4"
+    },
+    "layered-architecture": {
+      "source": "rrezartprebreza/spring-boot-skills",
+      "commit": "b90c3dbd9699c0d0bfb81660c857ef58262168e6",
+      "sourceType": "github",
+      "skillPath": "skills/spring-boot-3/layered-architecture/SKILL.md",
+      "computedHash": "998f312dfe808ab44cfcbde16fa76670c318bd7a222707636d6e6c573ac7446a"
+    },
+    "openapi-first": {
+      "source": "rrezartprebreza/spring-boot-skills",
+      "commit": "b90c3dbd9699c0d0bfb81660c857ef58262168e6",
+      "sourceType": "github",
+      "skillPath": "skills/spring-boot-3/openapi-first/SKILL.md",
+      "computedHash": "8d0ac424d7d1e6bd155e9ca141d877e6d55f6db8f2d907a1dc1e21654a11e135"
+    },
+    "problem-details-rfc9457": {
+      "source": "rrezartprebreza/spring-boot-skills",
+      "commit": "b90c3dbd9699c0d0bfb81660c857ef58262168e6",
+      "sourceType": "github",
+      "skillPath": "skills/spring-boot-3/problem-details-rfc9457/SKILL.md",
+      "computedHash": "65e8ba915206a5b4945da1229abe6ddb1b3fa962da1a5cde10d19fab8a4c2f02"
+    },
+    "production-observability": {
+      "source": "rrezartprebreza/spring-boot-skills",
+      "commit": "b90c3dbd9699c0d0bfb81660c857ef58262168e6",
+      "sourceType": "github",
+      "skillPath": "skills/spring-boot-3/production-observability/SKILL.md",
+      "computedHash": "975b99acb77998ed7ee5f857e2e556b426c335e9854904ffd3ed68c189051c19"
+    },
+    "resilience-retry": {
+      "source": "rrezartprebreza/spring-boot-skills",
+      "commit": "b90c3dbd9699c0d0bfb81660c857ef58262168e6",
+      "sourceType": "github",
+      "skillPath": "skills/spring-boot-3/resilience-retry/SKILL.md",
+      "computedHash": "83ed0daf6c51ede301fd36ef5605534300f09083fd0e2bc8e87dfd3bc106f63a"
+    },
+    "rest-api-conventions": {
+      "source": "rrezartprebreza/spring-boot-skills",
+      "commit": "b90c3dbd9699c0d0bfb81660c857ef58262168e6",
+      "sourceType": "github",
+      "skillPath": "skills/spring-boot-3/rest-api-conventions/SKILL.md",
+      "computedHash": "d6b1292dc7cdfd0d0c550941cd811ab28005f9969ba52fde082670e9c46ecca2"
+    },
+    "spring-batch": {
+      "source": "rrezartprebreza/spring-boot-skills",
+      "commit": "b90c3dbd9699c0d0bfb81660c857ef58262168e6",
+      "sourceType": "github",
+      "skillPath": "skills/spring-boot-3/spring-batch/SKILL.md",
+      "computedHash": "cd09e3d43c82fd4c720d32517c4b074d8e64ff81e2d5aa0e8f36817d7c384a39"
+    },
+    "spring-data-jpa": {
+      "source": "rrezartprebreza/spring-boot-skills",
+      "commit": "b90c3dbd9699c0d0bfb81660c857ef58262168e6",
+      "sourceType": "github",
+      "skillPath": "skills/spring-boot-3/spring-data-jpa/SKILL.md",
+      "computedHash": "62b6bd638c50a5c381a63d52bad3c642a3f3668f0a622f1db425edd792aa05fa"
+    },
+    "spring-modulith": {
+      "source": "rrezartprebreza/spring-boot-skills",
+      "commit": "b90c3dbd9699c0d0bfb81660c857ef58262168e6",
+      "sourceType": "github",
+      "skillPath": "skills/spring-boot-3/spring-modulith/SKILL.md",
+      "computedHash": "3cdc84533f6a46abfed486baf9383956a0b36dbdcfebb0045c0f291ab1e37cbc"
+    },
+    "spring-security-review": {
+      "source": "rrezartprebreza/spring-boot-skills",
+      "commit": "b90c3dbd9699c0d0bfb81660c857ef58262168e6",
+      "sourceType": "github",
+      "skillPath": "skills/spring-boot-3/spring-security-review/SKILL.md",
+      "computedHash": "2bf37cf56c33efae88a2f04f272bb5cf66b5895749fad4e6fab4aaa6fec923d6"
+    },
+    "testing-pyramid": {
+      "source": "rrezartprebreza/spring-boot-skills",
+      "commit": "b90c3dbd9699c0d0bfb81660c857ef58262168e6",
+      "sourceType": "github",
+      "skillPath": "skills/spring-boot-3/testing-pyramid/SKILL.md",
+      "computedHash": "25bcb7d94bca839e5e730408170cbd7ffa4dd4691e3385f4f111b3ff03d4e635"
+    },
+    "transactional-patterns": {
+      "source": "rrezartprebreza/spring-boot-skills",
+      "commit": "b90c3dbd9699c0d0bfb81660c857ef58262168e6",
+      "sourceType": "github",
+      "skillPath": "skills/spring-boot-3/transactional-patterns/SKILL.md",
+      "computedHash": "bb934b8362d1a4e9fabfa2ed2cfb754df8456e2615b88fb8c463d8328e122e8c"
+    }
+  }
+}

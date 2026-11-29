@@ -1,0 +1,9 @@
+# Sécurité locale et données
+
+- Aucun credential dans Git, URL loggée, payload de réponse, OpenAPI exemple réel, stacktrace client, screenshot ou benchmark. Fournir .env.example avec placeholders uniquement. Secrets runtime via fichiers/variables protégés ; secrets dynamiques chiffrés au repos avec clé externe à PostgreSQL et rotation documentée.
+- Sources : comptes en lecture seule, TLS validation par défaut ; option trustServerCertificate explicitement risquée, réservée aux tests locaux. Authentification SQL Server initiale ; autres méthodes uniquement après test réel. Contrôler hôte/port/paramètres JDBC, interdire URL arbitraire, propriétés sensibles et chemins locaux non autorisés ; limiter le réseau accessible selon le mode, ne pas accepter de requêtes depuis Internet.
+- Limiter les ports publiés à 127.0.0.1 (frontend ; backend si nécessaire). Les services internes restent sur réseau Compose. Ne pas exposer consoles, Kafka, PostgreSQL ou Hive par défaut. CORS limité à l'origine locale ; reverse proxy même origine préférable.
+- SQL Explorer : droits lecture seule Trino et restrictions catalogues/schémas ; délais et taille des résultats ; requêtes destructives interdites, pas de simple regex de sécurité. Aucun mot de passe affiché à nouveau.
+- Journaliser identifiants techniques, pas contenu des données/identifiants personnels ; utiliser traceId ; erreurs RFC 9457 expurgées. Prévisualisation limitée, aucune extraction hors autorisation.
+- Avant commit : inspecter diff et secrets ; contrôler licences des skills, dépendances et PDF (exemples de noms/hôtes), ne pas versionner données source ni fichiers temporaires. SBOM et scan de dépendances conseillés. Pas de push automatique.
+- Local mono-utilisateur n'est pas synonyme de sécurité universelle. Authentification, autorisation et isolation adaptées nécessaires si accès réseau/multi-utilisateur.
