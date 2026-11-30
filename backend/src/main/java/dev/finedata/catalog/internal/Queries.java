@@ -29,7 +29,7 @@ class Queries {
                  Integer rowCount, String error) {}
     record Column(String name, String type) {}
     record Results(List<Column> columns, List<List<String>> rows, boolean truncated,
-                   Long processedRows, Long processedBytes, Long cpuMs) {}
+                   Long processedRows, Long processedBytes, Long cpuMs, Long elapsedTimeMs, Long physicalInputBytes) {}
     record History(List<Query> items, int page, int size, long total) {}
 
     private final TrinoAccess trino;
@@ -136,7 +136,8 @@ class Queries {
         }
         var finalStats = stats.get();
         return new Results(columns, output, truncated, finalStats == null ? null : finalStats.getProcessedRows(),
-                finalStats == null ? null : finalStats.getProcessedBytes(), finalStats == null ? null : finalStats.getCpuTimeMillis());
+                finalStats == null ? null : finalStats.getProcessedBytes(), finalStats == null ? null : finalStats.getCpuTimeMillis(),
+                finalStats == null ? null : finalStats.getElapsedTimeMillis(), finalStats == null ? null : finalStats.getPhysicalInputBytes());
     }
 
     private void finish(UUID id, long start, QueryStats stats, Results result, String error) {

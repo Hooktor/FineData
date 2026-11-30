@@ -78,11 +78,20 @@ class CatalogStore {
         sql.sql("UPDATE catalog_dataset SET state='PENDING' WHERE state='PUBLISHING'").update();
     }
 
-    void complete(UUID id, String location) {
+    tools.jackson.databind.JsonNode benchmarkMetrics(UUID id) {
+        return sql.sql("SELECT benchmark_metrics::text FROM catalog_dataset WHERE id=:id").param("id", id)
+                .query((row, index) -> {
+                    var value = row.getString(1);
+                    return value == null ? json.nullNode() : json.readTree(value);
+                }).single();
+    }
+
+    void complete(UUID id, String location, Object metrics) {
         sql.sql("""
-                UPDATE catalog_dataset SET state='PUBLISHED',sql_location=:location,published_at=clock_timestamp(),error=NULL
+                UPDATE catalog_dataset SET state='PUBLISHED',sql_location=:location,published_at=clock_timestamp(),
+                    benchmark_metrics=CAST(:metrics AS jsonb),error=NULL
                 WHERE id=:id AND state='PUBLISHING'
-                """).param("id", id).param("location", location).update();
+                """).param("id", id).param("location", location).param("metrics", json.writeValueAsString(metrics)).update();
     }
 
     void location(UUID id, String location) {

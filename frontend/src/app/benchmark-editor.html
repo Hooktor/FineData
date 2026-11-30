@@ -1,0 +1,107 @@
+<section class="page benchmark-page">
+  <div class="page-heading"><div><a class="benchmark-back" routerLink="/benchmarks">← Benchmarks</a><h1>Nouveau benchmark</h1>
+    <p>Configurez une campagne et appliquez une projection identique à toutes les exécutions.</p></div></div>
+  @if (error()) { <p class="notice danger" role="alert">{{error()}}</p> }
+  <form class="benchmark-stack" (ngSubmit)="launch()" #editor="ngForm">
+    <section class="surface benchmark-panel" aria-labelledby="benchmark-source">
+      <h2 id="benchmark-source">Source et protection</h2>
+      <div class="benchmark-fields">
+        <label>Nom de la campagne<input maxlength="100" name="name" [(ngModel)]="name" required placeholder="Factures · formats et codecs"></label>
+        <label>Source<select aria-label="Source" name="source" [ngModel]="source" (ngModelChange)="changeSource($event)" required>
+          <option value="">Choisir une source</option>@for (item of sources(); track item.id) { <option [value]="item.id">{{item.name}}</option> }
+        </select></label>
+        <label>Schéma<select aria-label="Schéma" name="schema" [ngModel]="schema" (ngModelChange)="changeSchema($event)" [disabled]="!source" required>
+          <option value="">Choisir un schéma</option>@for (item of schemas(); track item) { <option [value]="item">{{item}}</option> }
+        </select></label>
+        <label>Table<select aria-label="Table" name="table" [ngModel]="table" (ngModelChange)="changeTable($event)" [disabled]="!schema" required>
+          <option value="">Choisir une table</option>@for (item of tables(); track item.id) { <option [value]="item.id">{{item.name}}</option> }
+        </select></label>
+      </div>
+      @if (schema && (moreTables || tablePage || tableSearch)) {
+        <div class="benchmark-actions">
+          <label>Filtrer les tables<input name="tableSearch" [(ngModel)]="tableSearch" (change)="loadTables(0)"></label>
+          <button type="button" class="button compact" [disabled]="!tablePage" (click)="loadTables(tablePage-1)">Tables précédentes</button>
+          <button type="button" class="button compact" [disabled]="!moreTables" (click)="loadTables(tablePage+1)">Tables suivantes</button>
+        </div>
+      }
+      @if (loading()) { <p role="status">Chargement des métadonnées…</p> }
+      @if (columns().length) {
+        <div class="benchmark-policies">
+          @for (column of columns(); track column.name) {
+            <label>{{column.name}} <small>{{column.source_type}}</small>
+              <select [attr.aria-label]="'Protection de ' + column.name" [name]="'policy-' + column.ordinal" [ngModel]="policies[column.name]" (ngModelChange)="setPolicy(column.name, $event)">
+                @for (policy of optionPolicies(column); track policy) { <option [value]="policy">{{policyLabels[policy]}}</option> }
+              </select>
+            </label>
+          }
+        </div>
+      }
+    </section>
+    <section class="surface benchmark-panel" aria-labelledby="benchmark-configurations">
+      <h2 id="benchmark-configurations">Configurations à comparer</h2>
+      <p>Ajoutez les formats à mesurer. Gardez les autres paramètres identiques pour isoler un effet.</p>
+      <div class="benchmark-actions">
+        @for (preset of presets; track preset.label) {
+          <button class="button compact" type="button" [disabled]="!table || scenarios.length >= 12 || preset.partition && !dateColumns().length" (click)="add(preset)">{{preset.label}}</button>
+        }
+      </div>
+      @if (scenarios.length) {
+        <div class="table-scroll benchmark-settings" tabindex="0" role="region" aria-label="Paramètres des configurations">
+          <table><thead><tr><th scope="col">Nom</th><th scope="col">Format</th><th scope="col">Compression</th><th scope="col">Partition DATE</th><th scope="col">Taille de batch</th><th scope="col">Actions</th></tr></thead>
+            <tbody>@for (scenario of scenarios; track scenario; let index = $index) { <tr>
+              <td><input [attr.aria-label]="'Nom configuration ' + (index + 1)" [name]="'scenario-' + index" [(ngModel)]="scenario.label" maxlength="80"></td>
+              <td>{{scenario.format}}</td>
+              <td><select [attr.aria-label]="'Compression configuration ' + (index + 1)" [name]="'codec-' + index" [(ngModel)]="scenario.compression">
+                @for (codec of codecs(scenario); track codec) { <option [value]="codec">{{codec === 'UNCOMPRESSED' ? 'Sans compression' : codec}}</option> }
+              </select></td>
+              <td><select [attr.aria-label]="'Partition configuration ' + (index + 1)" [name]="'partition-' + index" [ngModel]="scenario.partition_by[0] || ''" (ngModelChange)="scenario.partition_by = $event ? [$event] : []">
+                <option value="">Aucune</option>@for (column of dateColumns(); track column.name) { <option [value]="column.name">{{column.name}}</option> }
+              </select></td>
+              <td><select [attr.aria-label]="'Batch configuration ' + (index + 1)" [name]="'batch-' + index" [(ngModel)]="scenario.batch_size">
+                @for (size of sizes; track size) { <option [ngValue]="size">{{size}}</option> }
+              </select></td>
+              <td><button class="button compact" type="button" [attr.aria-label]="'Retirer ' + scenario.label" (click)="remove(index)">Retirer</button></td>
+            </tr> }</tbody></table>
+        </div>
+      }
+    </section>
+    <section class="surface benchmark-panel" aria-labelledby="benchmark-queries">
+      <h2 id="benchmark-queries">Requêtes et répétitions</h2>
+      <div class="benchmark-checks" aria-label="Requêtes SQL de référence">
+        @for (query of queryOptions; track query) {
+          <label><input type="checkbox" [name]="'query-' + query" [ngModel]="queries.includes(query)" (ngModelChange)="toggleQuery(query, $event)"> {{queryLabels[query]}}</label>
+        }
+      </div>
+      <div class="benchmark-fields">
+        @if (queries.includes('SUM')) { <label>Colonne à sommer<select aria-label="Colonne à sommer" name="amount" [(ngModel)]="amount"><option value="">Choisir</option>
+          @for (column of amountColumns(); track column.name) { <option [value]="column.name">{{column.name}}</option> }</select></label> }
+        @if (queries.includes('STATUS')) { <label>Colonne de statut<select aria-label="Colonne de statut" name="status" [(ngModel)]="status"><option value="">Choisir</option>
+          @for (column of availableColumns(); track column.name) { <option [value]="column.name">{{column.name}}</option> }</select></label> }
+        @if (queries.includes('PERIOD') || queries.includes('PARTITION_FILTER')) {
+          <label>Colonne de date<select aria-label="Colonne de date" name="date" [(ngModel)]="date"><option value="">Choisir</option>
+            @for (column of dateColumns(); track column.name) { <option [value]="column.name">{{column.name}}</option> }</select></label>
+          <label>Début inclus<input name="start" type="date" [(ngModel)]="start"></label>
+          <label>Fin exclue<input name="end" type="date" [(ngModel)]="end"></label>
+        }
+        <label>Échauffements<select name="warmup" [(ngModel)]="warmup">@for (count of [0, 1, 2]; track count) { <option [ngValue]="count">{{count}}</option> }</select></label>
+        <label>Répétitions mesurées<select name="repetitions" [(ngModel)]="repetitions">@for (count of [3, 4, 5, 6]; track count) { <option [ngValue]="count">{{count}}</option> }</select></label>
+        <label>Lecture JDBC (lignes)<input name="fetch" type="number" min="1" max="5000" [(ngModel)]="fetchSize"></label>
+      </div>
+      @if (queries.includes('PROJECTION')) {
+        <fieldset class="benchmark-projection"><legend>Colonnes projetées</legend>
+          <div class="benchmark-checks">@for (column of availableColumns(); track column.name) {
+            <label><input type="checkbox" [name]="'project-' + column.ordinal" [ngModel]="projection.includes(column.name)" (ngModelChange)="toggleProjection(column.name, $event)"> {{column.name}}</label>
+          }</div>
+        </fieldset>
+      }
+    </section>
+    <section class="surface benchmark-panel benchmark-review" aria-labelledby="benchmark-review">
+      <div><h2 id="benchmark-review">Récapitulatif</h2>
+        <p>{{scenarios.length}} configurations · {{queries.length}} requêtes · {{scenarios.length * (repetitions + warmup)}} exécutions au total</p>
+        @if (validation()) { <p class="benchmark-meta">{{validation()}}</p> }
+        @if (scenarios.length && !validation()) { <p class="benchmark-meta">Campagne séquentielle. Trino lit le Parquet dérivé pour les configurations CSV.</p> }
+      </div>
+      <button class="button primary" type="submit" [disabled]="busy() || loading() || !!validation()">{{busy() ? 'Lancement…' : 'Lancer la campagne'}}</button>
+    </section>
+  </form>
+</section>

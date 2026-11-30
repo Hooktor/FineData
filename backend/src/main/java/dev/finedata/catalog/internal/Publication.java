@@ -18,6 +18,8 @@ import tools.jackson.databind.json.JsonMapper;
 
 @Service
 class Publication {
+    record Metrics(Long conversionUs, Long derivationUs, long publicationUs, Long totalPublicationUs,
+                   Long derivedBytes, String physicalFormat, String verifiedDdl) {}
     private static final System.Logger LOG = System.getLogger(Publication.class.getName());
     private final CatalogStore store;
     private final TrinoAccess trino;
@@ -56,6 +58,7 @@ class Publication {
     }
 
     private void publish(Run run) throws Exception {
+        long publicationStart = System.nanoTime();
         var dataset = run.dataset();
         var uri = URI.create(dataset.dataUri());
         if (!"s3".equals(uri.getScheme()) || uri.getHost() == null || !uri.getHost().matches("[a-z0-9.-]+")
@@ -74,7 +77,6 @@ class Publication {
         var columns = String.join(", ", ordered.stream().map(field -> identifier(field.name()) + " " + type(field)).toList());
         var options = partitions.isEmpty() ? "" : ", partitioned_by=ARRAY[" + String.join(",",
                 partitions.stream().map(field -> literal(field.name())).toList()) + "]";
-        long publicationStart = System.nanoTime();
         long derivationNanos = 0;
         CsvParquet.Materialization materialization = null;
         try (var connection = trino.publication(); var statement = connection.createStatement()) {
@@ -107,7 +109,7 @@ class Publication {
                 verifyCount(statement, stage, dataset.rows());
                 statement.execute("ALTER TABLE lake.finedata." + stage + " RENAME TO " + dataset.table());
             }
-            verifyTable(statement, dataset.table(), location, ordered);
+            String ddl = verifyTable(statement, dataset.table(), location, ordered);
             verifyCount(statement, dataset.table(), dataset.rows());
             try (var reader = trino.query(); var test = reader.createStatement()) {
                 test.setQueryTimeout(15);
@@ -115,9 +117,17 @@ class Publication {
                     if (rows.next() != (dataset.rows() > 0)) throw new IOException("Read identity returned unexpected row count");
                 }
             }
-            store.complete(dataset.id(), location);
+            long elapsed = System.nanoTime() - publicationStart;
+            long publicationNanos = elapsed - derivationNanos;
+            boolean csvInput = dataset.format().equals("CSV");
+            Long derivedBytes = csvInput ? null : 0L;
+            if (materialization != null) derivedBytes = materialization.verifiedBytes();
+            store.complete(dataset.id(), location, new Metrics(
+                    materialization == null ? null : materialization.conversionNanos() / 1000,
+                    materialization == null ? null : derivationNanos / 1000,
+                    publicationNanos / 1000, csvInput && materialization == null ? null : elapsed / 1000,
+                    derivedBytes, csvInput ? "PARQUET_DERIVED_FROM_CSV" : "PARQUET_NATIVE", ddl));
             if (materialization != null) {
-                long publicationNanos = System.nanoTime() - publicationStart - derivationNanos;
                 LOG.log(System.Logger.Level.INFO, String.format(Locale.ROOT,
                         "csv_derivation dataset=%s input_bytes=%d derived_verified_bytes=%d conversion_us=%d derivation_us=%d publication_us=%d",
                         dataset.id(), dataset.bytes(), materialization.verifiedBytes(),
@@ -204,10 +214,11 @@ class Publication {
         }
     }
 
-    private void verifyTable(Statement statement, String table, String uri, List<Field> fields) throws SQLException, IOException {
+    private String verifyTable(Statement statement, String table, String uri, List<Field> fields) throws SQLException, IOException {
+        String definition;
         try (var rows = statement.executeQuery("SHOW CREATE TABLE lake.finedata." + table)) {
             if (!rows.next()) throw new IOException("Missing table definition");
-            var definition = rows.getString(1);
+            definition = rows.getString(1);
             var location = java.util.regex.Pattern.compile("external_location = '([^']+)'").matcher(definition);
             if (!location.find() || !location.group(1).replaceFirst("/$", "").equals(uri.replaceFirst("/$", ""))
                     || !definition.contains("format = 'PARQUET'")) throw new IOException("Existing table has different ownership metadata");
@@ -219,6 +230,7 @@ class Publication {
             }
             if (rows.next()) throw new IOException("Existing schema has more columns");
         }
+        return definition;
     }
 
     private void verifyCount(Statement statement, String table, long expected) throws SQLException, IOException {

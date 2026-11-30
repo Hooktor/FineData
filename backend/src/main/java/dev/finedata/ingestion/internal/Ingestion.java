@@ -21,7 +21,7 @@ final class Ingestion {
                    @NotNull @Pattern(regexp = "[a-z][a-z0-9_-]{0,62}") String destination,
                    @NotNull Format format, @NotNull Compression compression,
                    @Size(max = 4) List<@NotBlank @Size(max = 128) String> partitionBy,
-                   @NotNull @Min(1) @Max(5000) Integer batchSize,
+                   @NotNull @Min(1) @Max(50000) Integer batchSize,
                    @NotNull @Min(1) @Max(5000) Integer fetchSize) {
         Request {
             if (partitionBy == null) partitionBy = List.of();

@@ -14,6 +14,7 @@ test('réseau, RFC 9457 et parcours SQL Server dans Angular', async ({page,reque
   expect(invalid.headers()['content-type']).toContain('application/problem+json');
   const label='Finance commerciale · ' + new Date().toISOString().slice(11,19).replaceAll(':','');
   await page.goto('/');
+  await page.getByRole('link',{name:'Data Sources',exact:true}).click();
   await expect(page.getByRole('heading',{name:'Data Sources'})).toBeVisible();
   const empty=page.getByRole('heading',{name:'Aucune source pour le moment'});
   if((await (await request.get('/api/v1/sources')).json()).total===0) { await expect(empty).toBeVisible(); }

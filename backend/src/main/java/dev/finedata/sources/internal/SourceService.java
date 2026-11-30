@@ -94,8 +94,8 @@ class SourceService implements SourceReader {
 
     @Override
     public <T> T scan(UUID id, String tableId, List<String> columns, int fetchSize, int limit,
-                      ConnectorManager.Projection<T> projection) {
-        return connectors.scan(row(id).config(cipher), tableId, columns, fetchSize, limit, projection);
+                      List<String> orderColumns, ConnectorManager.Projection<T> projection) {
+        return connectors.scan(row(id).config(cipher), tableId, columns, fetchSize, limit, orderColumns, projection);
     }
 
     private SourceRow row(UUID id) {

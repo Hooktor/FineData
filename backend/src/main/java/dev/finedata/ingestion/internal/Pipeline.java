@@ -33,7 +33,7 @@ class Pipeline {
         request.validate();
         int limit = Math.min(10, Math.max(1, 128 / request.columns().size()));
         return sources.scan(request.sourceId(), request.tableId(), request.names(), Math.min(limit, request.fetchSize()),
-                limit, (table, columns, rows) -> {
+                limit, List.of(), (table, columns, rows) -> {
                     var schema = new ExportSchema(request, table, columns);
                     var mac = protection.session();
                     var projection = new ArrayList<List<String>>();
@@ -56,7 +56,7 @@ class Pipeline {
     Result execute(UUID id) {
         var request = jobs.job(id).request();
         var clock = new Counters();
-        return sources.scan(request.sourceId(), request.tableId(), request.names(), request.fetchSize(), 0,
+        return sources.scan(request.sourceId(), request.tableId(), request.names(), request.fetchSize(), 0, request.partitionBy(),
                 (table, columns, rows) -> export(id, request, table, new ExportSchema(request, table, columns), rows, clock));
     }
 

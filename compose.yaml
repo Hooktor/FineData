@@ -149,12 +149,17 @@ services:
     cpus: 0.25
 
   app-api:
-    image: finedata-local/api:0.4.0
+    image: finedata-local/api:0.5.0
     pull_policy: never
     build:
       context: .
       dockerfile: backend/Dockerfile
     environment:
+      FINEDATA_BENCHMARK_VERSION_TRINO: "484"
+      FINEDATA_BENCHMARK_VERSION_HIVE: "4.2.1"
+      FINEDATA_BENCHMARK_VERSION_POSTGRES: "17.12"
+      FINEDATA_BENCHMARK_VERSION_RUSTFS: "1.0.7"
+      FINEDATA_BENCHMARK_VERSION_SQLSERVER: "2022-CU28"
       FINEDATA_DB_URL: jdbc:postgresql://postgres:5432/finedata
       FINEDATA_ALLOWED_TARGETS: ${FINEDATA_ALLOWED_TARGETS:-demo-sqlserver:1433,host.docker.internal:1433}
       FINEDATA_PREVIEW_LIMIT: ${FINEDATA_PREVIEW_LIMIT:-100}
@@ -177,7 +182,7 @@ services:
       retries: 25
 
   app-ui:
-    image: finedata-local/ui:0.4.0
+    image: finedata-local/ui:0.5.0
     pull_policy: never
     build: ./frontend
     depends_on:
