@@ -1,4 +1,9 @@
 spring:
+  batch:
+    job:
+      enabled: false
+    jdbc:
+      initialize-schema: never
   config:
     import: optional:configtree:/run/secrets/
   datasource:

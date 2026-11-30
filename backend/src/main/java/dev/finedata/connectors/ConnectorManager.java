@@ -133,6 +133,38 @@ public class ConnectorManager {
         return withConnection(config, connection -> columns(connection, findTable(connection, id)));
     }
 
+    @FunctionalInterface
+    public interface Projection<T> {
+        T read(Table table, List<Column> columns, ResultSet rows) throws SQLException;
+    }
+
+    public <T> T scan(ConnectionConfig config, String id, List<String> names, int fetchSize,
+                      int limit, Projection<T> projection) {
+        return withConnection(config, connection -> {
+            var table = withKeys(connection, findTable(connection, id));
+            var available = new HashMap<String, Column>();
+            columns(connection, table).forEach(column -> available.put(column.name(), column));
+            if (names.isEmpty() || !available.keySet().containsAll(names)) {
+                throw new ApiFailure(HttpStatus.UNPROCESSABLE_ENTITY, "INVALID_PROJECTION",
+                        "Une colonne demandée est absente de la table.");
+            }
+            var selected = names.stream().map(available::get).toList();
+            var dialect = connector(config);
+            var expressions = names.stream().map(dialect::quote).toList();
+            var qualified = dialect.quote(table.schema()) + "." + dialect.quote(table.name());
+            var sql = limit > 0 ? dialect.previewSql(qualified, expressions, table.primaryKey(), limit)
+                    : "SELECT " + String.join(", ", expressions) + " FROM " + qualified;
+            connection.setReadOnly(true);
+            try (var statement = connection.createStatement(ResultSet.TYPE_FORWARD_ONLY, ResultSet.CONCUR_READ_ONLY)) {
+                statement.setFetchSize(fetchSize);
+                statement.setQueryTimeout(limit > 0 ? config.timeoutSeconds() : 600);
+                try (var rows = statement.executeQuery(sql)) {
+                    return projection.read(table, selected, rows);
+                }
+            }
+        });
+    }
+
     public ResultRows preview(ConnectionConfig config, String id, int limit) {
         int requested = Math.min(limit, settings.previewLimit());
         var dialect = connector(config);

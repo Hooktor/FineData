@@ -2,6 +2,7 @@ package dev.finedata.sources.internal;
 
 import dev.finedata.connectors.Connector.*;
 import dev.finedata.connectors.ConnectorManager;
+import dev.finedata.sources.SourceReader;
 import dev.finedata.sources.internal.SourceContracts.*;
 import dev.finedata.web.ApiFailure;
 import java.time.Instant;
@@ -13,7 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
 @Service
-class SourceService {
+class SourceService implements SourceReader {
     private final SourceRepository repository;
     private final ConnectorManager connectors;
     private final Diagnostics diagnostics;
@@ -89,6 +90,12 @@ class SourceService {
     List<Column> columns(UUID id, String tableId) { return connectors.columns(row(id).config(cipher), tableId); }
     ResultRows preview(UUID id, String tableId, int limit) {
         return connectors.preview(row(id).config(cipher), tableId, limit);
+    }
+
+    @Override
+    public <T> T scan(UUID id, String tableId, List<String> columns, int fetchSize, int limit,
+                      ConnectorManager.Projection<T> projection) {
+        return connectors.scan(row(id).config(cipher), tableId, columns, fetchSize, limit, projection);
     }
 
     private SourceRow row(UUID id) {

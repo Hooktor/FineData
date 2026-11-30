@@ -11,7 +11,7 @@ import { Icon } from './icon';
       <a routerLink="/sources" routerLinkActive="selected"><fd-icon name="database"/> Data Sources</a>
       <a routerLink="/explorer" routerLinkActive="selected"><fd-icon name="table"/> Source Explorer</a>
       <div class="nav-future"><fd-icon name="box"/> <span>Storage</span><small>À venir</small></div>
-      <div class="nav-future"><fd-icon name="jobs"/> <span>Storage Jobs</span><small>À venir</small></div>
+      <a routerLink="/storage/jobs" routerLinkActive="selected"><fd-icon name="jobs"/> Storage Jobs</a>
     </nav>
     <div class="workspace"><span class="workspace-icon"><fd-icon name="folder"/></span><div><strong>Espace local</strong><small>FineData</small></div></div>
   </aside>

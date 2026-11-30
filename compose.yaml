@@ -21,6 +21,7 @@ services:
       start_period: 30s
 
   postgres-init:
+    profiles: [analytics, qualification]
     image: postgres:17.12-bookworm@sha256:1eff563f6c868b9b433566e9f3cf6e5c79fbd3b95bf70ec7277d376cdbfc50d7
     entrypoint: [bash, /opt/finedata/init.sh]
     depends_on:
@@ -33,6 +34,7 @@ services:
     cpus: 0.25
 
   hive-metastore:
+    profiles: [analytics, qualification]
     image: finedata-local/hive-metastore:4.2.1-p1
     pull_policy: never
     build: ./infra/hive
@@ -86,6 +88,7 @@ services:
     cpus: 0.5
 
   trino:
+    profiles: [analytics, qualification]
     image: trinodb/trino:484@sha256:2704eb53935af5e582d63d6033e9bf99d20c325e9b0e30b1016ef59a4773979f
     entrypoint:
       - /bin/bash
@@ -130,7 +133,132 @@ services:
     mem_limit: 768m
     cpus: 0.75
 
+  app-db-init:
+    image: postgres:17.12-bookworm@sha256:1eff563f6c868b9b433566e9f3cf6e5c79fbd3b95bf70ec7277d376cdbfc50d7
+    entrypoint: [bash, /opt/finedata/init-app.sh]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    secrets: [postgres_admin, finedata-db-password]
+    volumes: [./infra/postgres/init-app.sh:/opt/finedata/init-app.sh:ro]
+    networks: [metadata]
+    mem_limit: 128m
+    cpus: 0.25
+
+  app-api:
+    image: finedata-local/api:0.3.0
+    pull_policy: never
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      FINEDATA_DB_URL: jdbc:postgresql://postgres:5432/finedata
+      FINEDATA_ALLOWED_TARGETS: ${FINEDATA_ALLOWED_TARGETS:-demo-sqlserver:1433,host.docker.internal:1433}
+      FINEDATA_PREVIEW_LIMIT: ${FINEDATA_PREVIEW_LIMIT:-100}
+      FINEDATA_BROWSER_ORIGIN: ${FINEDATA_BROWSER_ORIGIN:-http://localhost:4200}
+      JAVA_TOOL_OPTIONS: -Xms128m -Xmx512m
+    secrets: [finedata-db-password, finedata-encryption-key, finedata-ingestion-hmac, rustfs-ingestion]
+    depends_on:
+      app-db-init:
+        condition: service_completed_successfully
+      rustfs-ingestion-init:
+        condition: service_completed_successfully
+    networks: [metadata, lake, catalog, app-web, source-access]
+    mem_limit: 896m
+    cpus: 2
+    stop_grace_period: 35s
+    healthcheck:
+      test: [CMD, curl, --fail, --silent, http://127.0.0.1:8080/actuator/health]
+      interval: 5s
+      timeout: 3s
+      retries: 25
+
+  app-ui:
+    image: finedata-local/ui:0.3.0
+    pull_policy: never
+    build: ./frontend
+    depends_on:
+      app-api:
+        condition: service_healthy
+        restart: true
+      demo-seed:
+        condition: service_completed_successfully
+        required: false
+    networks: [app-web]
+    ports:
+      - 127.0.0.1:${FINEDATA_UI_PORT:-4200}:8080
+    mem_limit: 128m
+    cpus: 0.5
+
+  rustfs-ingestion-init:
+    image: finedata-local/rustfs-init:0.1.38-p1
+    pull_policy: never
+    entrypoint: [bash, /opt/finedata/init-ingestion.sh]
+    depends_on:
+      rustfs-init:
+        condition: service_completed_successfully
+    secrets: [rustfs_admin, rustfs-ingestion]
+    volumes:
+      - ./infra/rustfs/init-ingestion.sh:/opt/finedata/init-ingestion.sh:ro
+      - ./infra/rustfs/ingestion-policy.json:/opt/finedata/ingestion-policy.json:ro
+    networks: [lake]
+    mem_limit: 128m
+    cpus: 0.5
+
+  demo-sqlserver:
+    profiles: [demo]
+    image: mcr.microsoft.com/mssql/server:2022-CU28-ubuntu-22.04@sha256:4525e3efac9f3e241cb003bb2ff2a82818b502f37e12049d788b1a9fa7e13b7f
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Developer
+      MSSQL_MEMORY_LIMIT_MB: 2048
+    entrypoint: ["/bin/bash", "-ec", "export MSSQL_SA_PASSWORD=$$(cat /run/secrets/demo-sqlserver-admin); exec /opt/mssql/bin/sqlservr"]
+    secrets: [demo-sqlserver-admin]
+    volumes: [demo_sqlserver_data:/var/opt/mssql]
+    networks: [source-access]
+    mem_limit: 3072m
+    cpus: 2
+    healthcheck:
+      test: [CMD-SHELL, 'SQLCMDPASSWORD=$$(cat /run/secrets/demo-sqlserver-admin) /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -C -b -l 3 -Q "SET NOCOUNT ON; SELECT 1" >/dev/null']
+      interval: 5s
+      timeout: 5s
+      start_period: 20s
+      retries: 30
+
+  demo-seed:
+    profiles: [demo]
+    image: mcr.microsoft.com/mssql/server:2022-CU28-ubuntu-22.04@sha256:4525e3efac9f3e241cb003bb2ff2a82818b502f37e12049d788b1a9fa7e13b7f
+    entrypoint: ["/bin/bash", "/demo/seed.sh"]
+    environment:
+      FINEDATA_DEMO_CUSTOMERS: ${FINEDATA_DEMO_CUSTOMERS:-100}
+    secrets: [demo-sqlserver-admin, demo-sqlserver-reader]
+    volumes: [./infra/demo:/demo:ro]
+    networks: [source-access]
+    mem_limit: 256m
+    cpus: 0.5
+    depends_on:
+      demo-sqlserver:
+        condition: service_healthy
+
+  p3-readback:
+    profiles: [p3-qualification]
+    image: finedata-local/qualification:1.0.0-p3
+    pull_policy: never
+    build:
+      context: ./infra
+      dockerfile: qualification/Dockerfile
+      target: qualification
+    entrypoint: [java, -Xms32m, -Xmx256m, -cp, "/opt/finedata/classes:/opt/finedata/lib/*", finedata.qualification.P3Readback]
+    secrets: [rustfs-ingestion, finedata-ingestion-hmac, demo-sqlserver-reader]
+    volumes:
+      - ./local-data/p3-qualification:/evidence:ro
+    networks: [lake, source-access]
+    mem_limit: 448m
+    cpus: 1
+
 networks:
+  app-web:
+  source-access:
   metadata:
     internal: true
   catalog:
@@ -141,6 +269,8 @@ networks:
 volumes:
   postgres_data:
   rustfs_data:
+  demo_sqlserver_data:
+    name: ${FINEDATA_SQLSERVER_VOLUME:-${COMPOSE_PROJECT_NAME:-finedata}_demo_sqlserver_data}
 
 secrets:
   postgres_admin:
@@ -153,3 +283,15 @@ secrets:
     file: ${FINEDATA_SECRET_DIR:-./local-data/secrets}/rustfs-writer
   rustfs_reader:
     file: ${FINEDATA_SECRET_DIR:-./local-data/secrets}/rustfs-reader
+  finedata-db-password:
+    file: ${FINEDATA_SECRET_DIR:-./local-data/secrets}/finedata-db-password
+  finedata-encryption-key:
+    file: ${FINEDATA_SECRET_DIR:-./local-data/secrets}/finedata-encryption-key
+  finedata-ingestion-hmac:
+    file: ${FINEDATA_SECRET_DIR:-./local-data/secrets}/finedata-ingestion-hmac
+  rustfs-ingestion:
+    file: ${FINEDATA_SECRET_DIR:-./local-data/secrets}/rustfs-ingestion
+  demo-sqlserver-admin:
+    file: ${FINEDATA_SECRET_DIR:-./local-data/secrets}/demo-sqlserver-admin
+  demo-sqlserver-reader:
+    file: ${FINEDATA_SECRET_DIR:-./local-data/secrets}/demo-sqlserver-reader

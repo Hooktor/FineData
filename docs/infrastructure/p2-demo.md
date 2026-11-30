@@ -1,5 +1,7 @@
 # FineData P2 — Démarrage local
 
+Ce guide décrit l’installation historique P2. Pour la plateforme active et la migration, utilisez le [guide local P3](p3-local.md).
+
 P2 livre le socle Spring Boot et Angular et le parcours SQL Server jusqu’aux colonnes et à l’aperçu. PostgreSQL sert de base technique P2 sur son propre volume. Les connecteurs sources PostgreSQL et MySQL figurent parmi les moteurs indisponibles. Le Compose P1 reste indépendant.
 
 ## Démarrer

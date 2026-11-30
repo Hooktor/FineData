@@ -1,0 +1,38 @@
+<section class="page">
+  <div class="page-heading"><div><h1>Storage Jobs</h1><p>Suivez les ingestions et ouvrez leurs résultats vérifiés.</p></div>
+    <a class="button primary" routerLink="/explorer"><fd-icon name="table"/> Explorer une source</a></div>
+  <section class="surface ingestion-panel" aria-label="Liste des jobs">
+    <form class="job-filters" (ngSubmit)="apply()">
+      <label>Rechercher <input name="q" type="search" maxlength="128" placeholder="Table ou destination" [(ngModel)]="search"></label>
+      <label>Statut <select name="status" [(ngModel)]="status"><option value="">Tous</option><option value="PENDING">En attente</option>
+        <option value="RUNNING">En cours</option><option value="COMPLETED">Terminé</option><option value="FAILED">Échec</option></select></label>
+      <label>Source <select name="source" [(ngModel)]="source"><option value="">Toutes</option>
+        @for(item of sources();track item.id){<option [value]="item.id">{{item.name}}</option>}</select></label>
+      <label>Format <select name="format" [(ngModel)]="format"><option value="">Tous</option><option value="PARQUET">Parquet</option><option value="CSV">CSV</option></select></label>
+      <button type="submit" class="button">Appliquer</button>
+    </form>
+    @if(error()){<p class="notice danger" role="alert">{{error()}} <button class="button compact" (click)="load()">Réessayer</button></p>}
+    @if(page(); as data){
+      @if(data.items.length){
+        <div class="table-scroll" role="region" aria-label="Tableau des jobs" tabindex="0">
+          <table><thead><tr><th>Destination / table</th><th>Statut</th><th>Format</th><th>Lignes écrites</th><th>Octets</th><th>Durée</th><th>Création</th><th><span class="sr-only">Actions</span></th></tr></thead>
+          <tbody>@for(job of data.items;track job.id){<tr>
+            <td><a class="job-link" [routerLink]="['/storage/jobs', job.id]">{{job.request.destination}}</a><small>{{job.table || (job.status === 'FAILED' ? 'Table non résolue' : 'Table en attente')}}</small></td>
+            <td><span class="job-state" [attr.data-state]="job.status">{{labels[job.status]}}</span></td>
+            <td>{{job.request.format}}</td><td>{{job.metrics.rows_written | number}}</td><td>{{job.metrics.bytes | number}}</td>
+            <td>{{job.started_at ? (job.metrics.duration_ms | number) + ' ms' : '—'}}</td>
+            <td>{{job.created_at | date:'dd/MM HH:mm'}}</td>
+            <td><a class="button compact" [routerLink]="['/storage/jobs', job.id]" [attr.aria-label]="'Voir le détail de ' + job.request.destination">Détails <fd-icon name="chevron"/></a></td>
+          </tr>}</tbody></table>
+        </div>
+        @if(data.total > data.size){<div class="pagination"><button class="button compact" [disabled]="!data.page" (click)="load(data.page-1)">Préc.</button>
+          <span>Page {{data.page+1}}</span><button class="button compact" [disabled]="(data.page+1)*data.size >= data.total" (click)="load(data.page+1)">Suiv.</button></div>}
+      } @else {
+        <div class="empty"><span class="empty-icon"><fd-icon name="jobs"/></span>
+          <h2>{{filtered() ? 'Aucun job correspondant' : 'Aucune ingestion'}}</h2>
+          <p>{{filtered() ? 'Modifiez les filtres ou lancez une nouvelle recherche.' : 'Choisissez une table dans Source Explorer pour démarrer.'}}</p>
+        </div>
+      }
+    } @else if(!error()){<div class="empty" role="status"><span class="spinner"></span><p>Chargement des jobs…</p></div>}
+  </section>
+</section>

@@ -1,0 +1,113 @@
+<section class="page ingestion-page">
+  <a class="back" [routerLink]="['/explorer', sourceId]"><fd-icon name="arrow"/> Source Explorer</a>
+  <div class="page-heading"><div><h1>Nouvelle ingestion</h1>
+    @if(table(); as item){<p>{{source()?.name}} · <span class="technical">{{item.schema}}.{{item.name}}</span></p>}
+  </div></div>
+  @if(loading()){<div class="surface empty" role="status"><span class="spinner"></span><p>Lecture de la source…</p></div>}
+  @else if(table(); as item){
+    <ol class="ingestion-steps" aria-label="Étapes de l’ingestion">
+      @for(label of steps; track label; let index = $index){
+        <li [class.passed]="index < step()" [attr.aria-current]="index === step() ? 'step' : null">
+          <span class="step-number">{{index + 1}}</span><span>{{label}}</span>
+        </li>
+      }
+    </ol>
+    <section class="surface ingestion-panel" aria-labelledby="wizard-step-title">
+      <h2 id="wizard-step-title" tabindex="-1">{{steps[step()]}}</h2>
+      @if(error()){<p class="notice danger" role="alert">{{error()}}</p>}
+      @switch(step()){
+        @case(0){
+          <p class="muted">Vérifiez la table avant de sélectionner les colonnes à exporter.</p>
+          <dl class="ingestion-facts">
+            <div><dt>Connexion</dt><dd>{{source()?.name}}</dd></div>
+            <div><dt>Base</dt><dd>{{item.catalog}}</dd></div>
+            <div><dt>Schéma</dt><dd>{{item.schema}}</dd></div>
+            <div><dt>Table</dt><dd>{{item.name}}</dd></div>
+            <div><dt>Colonnes disponibles</dt><dd>{{columns().length}}</dd></div>
+            <div><dt>Clé primaire</dt><dd>{{item.primary_key.join(', ') || 'Aucune'}}</dd></div>
+          </dl>
+        }
+        @case(1){
+          <p class="muted">Choisissez une politique pour chaque colonne. « Exclure » retire la colonne du fichier.</p>
+          <div class="table-scroll policy-table" role="region" aria-label="Colonnes et politiques" tabindex="0">
+            <table><thead><tr><th>Colonne</th><th>Type SQL</th><th>Politique de protection</th></tr></thead><tbody>
+            @for(column of columns(); track column.name){
+              <tr><td><strong>{{column.name}}</strong> @if(item.primary_key.includes(column.name)){<span class="pk" title="Clé primaire"><fd-icon name="key"/><span class="sr-only">Clé primaire</span></span>}</td>
+                <td class="technical">{{column.source_type}}</td>
+                <td><select [attr.aria-label]="'Protection de ' + column.name" [class.protected-selection]="selections()[column.name] !== 'NONE'"
+                      [ngModel]="selections()[column.name]" (ngModelChange)="changePolicy(column.name,$event)">
+                  @for(policy of options(column); track policy.value){<option [ngValue]="policy.value">{{policy.label}}</option>}
+                </select></td></tr>
+            }
+            </tbody></table>
+          </div>
+          <div class="ingestion-actions"><button type="button" class="button" (click)="showPreview()" [disabled]="previewing() || !selected().length">Afficher l’aperçu protégé</button>
+            <span class="muted" role="status">{{previewing() ? 'Lecture des données protégées…' : protectedCount() + ' colonne(s) avec une politique de protection'}}</span></div>
+          @if(preview(); as data){
+            <h3>Aperçu protégé</h3>
+            @if(data.rows.length){
+              <p class="table-hint">Faites défiler l’aperçu pour afficher les autres colonnes.</p>
+              <div class="table-scroll protected-preview" role="region" aria-label="Aperçu protégé" tabindex="0">
+                <table><thead><tr>@for(name of data.columns; track name){<th>{{name}}</th>}</tr></thead><tbody>
+                @for(row of data.rows;track $index){<tr>@for(cell of row;track $index){<td class="technical" [class.null]="cell===null">{{cell===null ? 'NULL' : cell}}</td>}</tr>}
+                </tbody></table>
+              </div>
+            } @else {<p class="muted">La table est vide.</p>}
+          }
+        }
+        @case(2){
+          <p class="muted">L’export est placé dans un répertoire d’exécution unique dans RustFS.</p>
+          <div class="ingestion-fields">
+            <label>Format <select [ngModel]="format" (ngModelChange)="setFormat($event)"><option value="PARQUET">Parquet</option><option value="CSV">CSV</option></select></label>
+            <label>Compression <select [(ngModel)]="compression" (ngModelChange)="changeRequest()">@for(codec of codecs();track codec){<option [value]="codec">{{codec === 'UNCOMPRESSED' ? 'Sans compression' : codec}}</option>}</select></label>
+            <label class="destination-field">Nom de destination <input [(ngModel)]="destination" (ngModelChange)="changeRequest()" maxlength="63" aria-describedby="destination-help" [attr.aria-invalid]="!validStorage()">
+              <small id="destination-help">Commencez par une lettre minuscule. Lettres minuscules, chiffres, tirets et tirets bas autorisés.</small></label>
+          </div>
+          <p class="ingestion-path technical">ingestion/{{destination || '…'}}/</p>
+          <p class="muted">L’identifiant du job sera ajouté à ce chemin au lancement.</p>
+        }
+        @case(3){
+          <div class="ingestion-fields">
+            <label>Taille de lot <input type="number" min="1" max="5000" [(ngModel)]="batch" (ngModelChange)="changeRequest()" [attr.aria-invalid]="!validSize(batch)" aria-describedby="batch-help"><small id="batch-help">Lignes entre deux mises à jour du suivi. Entier de 1 à 5 000.</small></label>
+            <label>Fetch size JDBC <input type="number" min="1" max="5000" [(ngModel)]="fetch" (ngModelChange)="changeRequest()" [attr.aria-invalid]="!validSize(fetch)" aria-describedby="fetch-help"><small id="fetch-help">Lignes demandées au pilote à chaque lecture. Entier de 1 à 5 000.</small></label>
+          </div>
+          <fieldset class="partition-field"><legend>Colonnes de partitionnement</legend>
+            <p class="muted">Sélectionnez jusqu’à quatre colonnes. Les dates sans masque doivent pouvoir figurer dans les chemins.</p>
+            @for(column of partitionEligible(); track column.name){
+              <label class="partition-option"><input type="checkbox" [checked]="partitions.includes(column.name)"
+                [disabled]="partitions.length === 4 && !partitions.includes(column.name)"
+                (change)="togglePartition(column.name, $any($event.target).checked)">
+                {{column.name}} <small>{{selections()[column.name] === 'HASH' ? 'HMAC' : 'Date'}}</small></label>
+            } @empty {<p class="muted">Aucune date publique ou colonne HMAC sélectionnée. L’export sera non partitionné.</p>}
+            @if(partitions.length && partitions.length === selected().length){<p class="notice danger">Conservez au moins une colonne hors partition.</p>}
+          </fieldset>
+        }
+        @case(4){
+          <p class="muted">Confirmez la configuration qui sera associée au job.</p>
+          <dl class="ingestion-facts">
+            <div><dt>Source</dt><dd>{{item.schema}}.{{item.name}}</dd></div>
+            <div><dt>Destination RustFS</dt><dd>ingestion/{{destination}}/</dd></div>
+            <div><dt>Format et compression</dt><dd>{{format}} · {{compression}}</dd></div>
+            <div><dt>Colonnes exportées</dt><dd>{{selected().length}}</dd></div>
+            <div><dt>Partitions</dt><dd>{{partitions.join(', ') || 'Aucune'}}</dd></div>
+            <div><dt>Lot / fetch JDBC</dt><dd>{{batch}} / {{fetch}}</dd></div>
+          </dl>
+          <div class="table-scroll" role="region" aria-label="Récapitulatif des politiques" tabindex="0">
+            <table><thead><tr><th>Colonne</th><th>Politique</th></tr></thead><tbody>
+              @for(column of columns();track column.name){<tr><td>{{column.name}}</td><td>{{policyLabel(selections()[column.name])}}</td></tr>}
+            </tbody></table>
+          </div>
+        }
+      }
+      <footer class="ingestion-actions wizard-footer">
+        @if(step()){<button type="button" class="button" [disabled]="submitting()" (click)="move(step()-1)">Précédent</button>}
+        @else{<a class="button" [routerLink]="['/explorer', sourceId]">Annuler</a>}
+        @if(step() < steps.length-1){
+          <button type="button" class="button primary" [disabled]="!canContinue()" (click)="move(step()+1)">Continuer <fd-icon name="chevron"/></button>
+        } @else {
+          <button type="button" class="button primary" [disabled]="submitting()" (click)="launch()">{{submitting() ? 'Lancement…' : 'Lancer l’ingestion'}}</button>
+        }
+      </footer>
+    </section>
+  } @else if(error()){<p class="notice danger" role="alert">{{error()}}</p>}
+</section>
