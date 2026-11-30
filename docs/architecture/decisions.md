@@ -13,6 +13,9 @@
 | ADR-09 | DuckDB Appender en benchmark alternatif uniquement | Option |
 | ADR-10 | Versions Spring Boot, Angular, Node, images Docker | Images P1 épinglées après essais. Versions applicatives à qualifier en P2 |
 | ADR-11 | Hive Metastore résout localement les emplacements externes par S3A, Trino utilise son client S3 natif | Retenu pour P1 |
+| ADR-12 | Socle P2 Java 21, Spring Boot 4.2.0, Spring Modulith 2.2.0, springdoc 3.2.1 et Angular 22.3.0 | Compilé et vérifié en local |
+
+P2 utilise le contrat OpenAPI du dépôt, exposé dans Swagger UI avec les routes cibles des phases ultérieures indiquées dans sa description. Les modules Spring séparent connecteurs, gestion des sources et HTTP. Le pilote JDBC Microsoft 13.4.0 utilise des paramètres structurés et une liste d’hôtes et ports autorisés. Le diagnostic associe une preuve en mémoire valable dix minutes aux paramètres exacts du test. Les mots de passe persistés sont chiffrés par AES-GCM avec une clé externe. Le Compose P2 conserve un volume PostgreSQL indépendant du catalogue P1 et fournit un profil SQL Server Developer. Les versions Angular ont été alignées sur les paquets stables disponibles dans le registre npm.
 
 En P1, le DDL Trino vers Hive 4.2.1 a échoué avec une URI `s3://` car le Metastore initialise lui-même le système de fichiers pour cet emplacement. Le catalogue P1 utilise des URI `s3a://` pour les tables externes. Hive charge le connecteur S3A du Hadoop 3.4.1 embarqué et son bundle AWS SDK compatible. Hive rejoint le réseau interne `lake` avec l’identité S3 de lecture. Trino conserve son accès natif à RustFS. Les données sont écrites depuis l’outil de qualification via l’AWS SDK Java v2. Les versions et essais sont consignés dans le [rapport P1](../infrastructure/p1-qualification.md).
 

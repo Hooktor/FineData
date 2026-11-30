@@ -1,0 +1,113 @@
+services:
+  app-db:
+    profiles: [app, demo]
+    image: postgres:17.12-bookworm@sha256:1eff563f6c868b9b433566e9f3cf6e5c79fbd3b95bf70ec7277d376cdbfc50d7
+    environment:
+      POSTGRES_DB: finedata
+      POSTGRES_USER: finedata
+      POSTGRES_PASSWORD_FILE: /run/secrets/finedata-db-password
+    secrets: [finedata-db-password]
+    volumes: [app_postgres_data:/var/lib/postgresql/data]
+    networks: [app-data]
+    mem_limit: 512m
+    cpus: 1
+    healthcheck:
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, finedata, -d, finedata]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  app-api:
+    profiles: [app, demo]
+    image: finedata-local/api:0.2.0
+    pull_policy: never
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      FINEDATA_DB_URL: jdbc:postgresql://app-db:5432/finedata
+      FINEDATA_ALLOWED_TARGETS: ${FINEDATA_ALLOWED_TARGETS:-demo-sqlserver:1433,host.docker.internal:1433}
+      FINEDATA_PREVIEW_LIMIT: ${FINEDATA_PREVIEW_LIMIT:-100}
+      FINEDATA_BROWSER_ORIGIN: ${FINEDATA_BROWSER_ORIGIN:-http://localhost:4200}
+      JAVA_TOOL_OPTIONS: -Xms128m -Xmx384m
+    secrets: [finedata-db-password, finedata-encryption-key]
+    depends_on:
+      app-db:
+        condition: service_healthy
+    networks: [app-data, app-web, source-access]
+    mem_limit: 768m
+    cpus: 2
+    healthcheck:
+      test: [CMD, curl, --fail, --silent, http://127.0.0.1:8080/actuator/health]
+      interval: 5s
+      timeout: 3s
+      retries: 25
+
+  app-ui:
+    profiles: [app, demo]
+    image: finedata-local/ui:0.2.0
+    pull_policy: never
+    build: ./frontend
+    depends_on:
+      app-api:
+        condition: service_healthy
+    networks: [app-web]
+    ports:
+      - 127.0.0.1:${FINEDATA_UI_PORT:-4200}:8080
+    mem_limit: 128m
+    cpus: 0.5
+
+  demo-sqlserver:
+    profiles: [demo]
+    image: mcr.microsoft.com/mssql/server:2022-CU28-ubuntu-22.04@sha256:4525e3efac9f3e241cb003bb2ff2a82818b502f37e12049d788b1a9fa7e13b7f
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Developer
+      MSSQL_MEMORY_LIMIT_MB: 2048
+    entrypoint: ["/bin/bash", "-ec", "export MSSQL_SA_PASSWORD=$$(cat /run/secrets/demo-sqlserver-admin); exec /opt/mssql/bin/sqlservr"]
+    secrets: [demo-sqlserver-admin]
+    volumes: [demo_sqlserver_data:/var/opt/mssql]
+    networks: [source-access]
+    mem_limit: 3072m
+    cpus: 2
+    healthcheck:
+      test: [CMD-SHELL, 'SQLCMDPASSWORD=$$(cat /run/secrets/demo-sqlserver-admin) /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -C -b -l 3 -Q "SET NOCOUNT ON; SELECT 1" >/dev/null']
+      interval: 5s
+      timeout: 5s
+      start_period: 20s
+      retries: 30
+
+  demo-seed:
+    profiles: [demo]
+    image: mcr.microsoft.com/mssql/server:2022-CU28-ubuntu-22.04@sha256:4525e3efac9f3e241cb003bb2ff2a82818b502f37e12049d788b1a9fa7e13b7f
+    entrypoint: ["/bin/bash", "/demo/seed.sh"]
+    environment:
+      FINEDATA_DEMO_CUSTOMERS: ${FINEDATA_DEMO_CUSTOMERS:-100}
+    secrets: [demo-sqlserver-admin, demo-sqlserver-reader]
+    volumes: [./infra/demo:/demo:ro]
+    networks: [source-access]
+    mem_limit: 256m
+    cpus: 0.5
+    depends_on:
+      demo-sqlserver:
+        condition: service_healthy
+
+networks:
+  app-data:
+    internal: true
+  app-web:
+  source-access:
+
+volumes:
+  app_postgres_data:
+  demo_sqlserver_data:
+
+secrets:
+  finedata-db-password:
+    file: ${FINEDATA_SECRET_DIR:-./local-data/secrets}/finedata-db-password
+  finedata-encryption-key:
+    file: ${FINEDATA_SECRET_DIR:-./local-data/secrets}/finedata-encryption-key
+  demo-sqlserver-admin:
+    file: ${FINEDATA_SECRET_DIR:-./local-data/secrets}/demo-sqlserver-admin
+  demo-sqlserver-reader:
+    file: ${FINEDATA_SECRET_DIR:-./local-data/secrets}/demo-sqlserver-reader

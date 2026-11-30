@@ -2,8 +2,8 @@ openapi: 3.1.0
 info:
   title: FineData API
   version: 0.1.0
-  description: Draft contract, not implemented. Local-only single-user MVP. Optional extensions explicitly identified;
-    all timings and status data must be real.
+  description: Local single-user API. P2 implements Sources and Explorer. Storage, catalog queries,
+    benchmarks and the dashboard are target contracts for later phases.
 servers:
 - url: /api/v1
   description: Same-origin local reverse proxy
@@ -1207,6 +1207,7 @@ components:
         password:
           type: string
           minLength: 1
+          maxLength: 1024
           format: password
           writeOnly: true
         tls_enabled:
@@ -1266,6 +1267,14 @@ components:
           - FAILED
           - UNTESTED
           - TESTING
+        tls_enabled:
+          type: boolean
+        trust_server_certificate:
+          type: boolean
+        timeout_seconds:
+          type: integer
+          minimum: 1
+          maximum: 60
         last_test_at:
           anyOf:
           - &id011
