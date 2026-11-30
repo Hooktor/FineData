@@ -1,0 +1,446 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-30T00:48:32.153Z",
+  "title": "Système de design FineData",
+  "extensions": {
+    "colorMeta": {
+      "ink": {
+        "displayName": "Encre",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(15% 0.010 171.8)",
+          "oklch(25% 0.016 171.8)",
+          "oklch(36% 0.020 171.8)",
+          "oklch(47% 0.022 171.8)",
+          "oklch(58% 0.022 171.8)",
+          "oklch(69% 0.019 171.8)",
+          "oklch(81% 0.013 171.8)",
+          "oklch(95% 0.004 171.8)"
+        ]
+      },
+      "muted": {
+        "displayName": "Vert grisé",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(15% 0.012 160.9)",
+          "oklch(25% 0.019 160.9)",
+          "oklch(36% 0.024 160.9)",
+          "oklch(47% 0.027 160.9)",
+          "oklch(58% 0.026 160.9)",
+          "oklch(69% 0.022 160.9)",
+          "oklch(81% 0.015 160.9)",
+          "oklch(95% 0.004 160.9)"
+        ]
+      },
+      "paper": {
+        "displayName": "Ivoire",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(15% 0.002 117.9)",
+          "oklch(25% 0.004 117.9)",
+          "oklch(36% 0.005 117.9)",
+          "oklch(47% 0.005 117.9)",
+          "oklch(58% 0.005 117.9)",
+          "oklch(69% 0.004 117.9)",
+          "oklch(81% 0.003 117.9)",
+          "oklch(95% 0.001 117.9)"
+        ]
+      },
+      "white": {
+        "displayName": "Blanc",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(15% 0.000 0.0)",
+          "oklch(25% 0.000 0.0)",
+          "oklch(36% 0.000 0.0)",
+          "oklch(47% 0.000 0.0)",
+          "oklch(58% 0.000 0.0)",
+          "oklch(69% 0.000 0.0)",
+          "oklch(81% 0.000 0.0)",
+          "oklch(95% 0.000 0.0)"
+        ]
+      },
+      "line": {
+        "displayName": "Filet",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(15% 0.005 145.5)",
+          "oklch(25% 0.009 145.5)",
+          "oklch(36% 0.011 145.5)",
+          "oklch(47% 0.012 145.5)",
+          "oklch(58% 0.012 145.5)",
+          "oklch(69% 0.010 145.5)",
+          "oklch(81% 0.007 145.5)",
+          "oklch(95% 0.002 145.5)"
+        ]
+      },
+      "sidebar": {
+        "displayName": "Navigation vert profond",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(15% 0.014 185.2)",
+          "oklch(25% 0.022 185.2)",
+          "oklch(36% 0.028 185.2)",
+          "oklch(47% 0.031 185.2)",
+          "oklch(58% 0.030 185.2)",
+          "oklch(69% 0.025 185.2)",
+          "oklch(81% 0.017 185.2)",
+          "oklch(95% 0.005 185.2)"
+        ]
+      },
+      "side-text": {
+        "displayName": "Texte de navigation",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(15% 0.013 168.6)",
+          "oklch(25% 0.021 168.6)",
+          "oklch(36% 0.026 168.6)",
+          "oklch(47% 0.029 168.6)",
+          "oklch(58% 0.028 168.6)",
+          "oklch(69% 0.024 168.6)",
+          "oklch(81% 0.016 168.6)",
+          "oklch(95% 0.005 168.6)"
+        ]
+      },
+      "sidebar-selected": {
+        "displayName": "Vert pâle de navigation",
+        "role": "secondary",
+        "tonalRamp": [
+          "oklch(15% 0.021 158.2)",
+          "oklch(25% 0.032 158.2)",
+          "oklch(36% 0.041 158.2)",
+          "oklch(47% 0.046 158.2)",
+          "oklch(58% 0.044 158.2)",
+          "oklch(69% 0.038 158.2)",
+          "oklch(81% 0.026 158.2)",
+          "oklch(95% 0.007 158.2)"
+        ]
+      },
+      "sidebar-selected-text": {
+        "displayName": "Encre du lien actif",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(15% 0.015 166.9)",
+          "oklch(25% 0.024 166.9)",
+          "oklch(36% 0.031 166.9)",
+          "oklch(47% 0.034 166.9)",
+          "oklch(58% 0.033 166.9)",
+          "oklch(69% 0.028 166.9)",
+          "oklch(81% 0.019 166.9)",
+          "oklch(95% 0.005 166.9)"
+        ]
+      },
+      "accent": {
+        "displayName": "Vert d’action",
+        "role": "primary",
+        "tonalRamp": [
+          "oklch(15% 0.033 173.7)",
+          "oklch(25% 0.051 173.7)",
+          "oklch(36% 0.065 173.7)",
+          "oklch(47% 0.072 173.7)",
+          "oklch(58% 0.070 173.7)",
+          "oklch(69% 0.060 173.7)",
+          "oklch(81% 0.041 173.7)",
+          "oklch(95% 0.011 173.7)"
+        ]
+      },
+      "accent-hover": {
+        "displayName": "Vert d’action au survol",
+        "role": "primary",
+        "tonalRamp": [
+          "oklch(15% 0.028 171.7)",
+          "oklch(25% 0.043 171.7)",
+          "oklch(36% 0.055 171.7)",
+          "oklch(47% 0.060 171.7)",
+          "oklch(58% 0.059 171.7)",
+          "oklch(69% 0.050 171.7)",
+          "oklch(81% 0.034 171.7)",
+          "oklch(95% 0.009 171.7)"
+        ]
+      },
+      "mint": {
+        "displayName": "Menthe",
+        "role": "secondary",
+        "tonalRamp": [
+          "oklch(15% 0.007 158.2)",
+          "oklch(25% 0.011 158.2)",
+          "oklch(36% 0.013 158.2)",
+          "oklch(47% 0.015 158.2)",
+          "oklch(58% 0.014 158.2)",
+          "oklch(69% 0.012 158.2)",
+          "oklch(81% 0.008 158.2)",
+          "oklch(95% 0.002 158.2)"
+        ]
+      },
+      "connected-text": {
+        "displayName": "Libellé de connexion réussie",
+        "role": "success",
+        "tonalRamp": [
+          "oklch(15% 0.033 158.2)",
+          "oklch(25% 0.051 158.2)",
+          "oklch(36% 0.065 158.2)",
+          "oklch(47% 0.072 158.2)",
+          "oklch(58% 0.070 158.2)",
+          "oklch(69% 0.060 158.2)",
+          "oklch(81% 0.041 158.2)",
+          "oklch(95% 0.011 158.2)"
+        ]
+      },
+      "success-text": {
+        "displayName": "Texte de confirmation",
+        "role": "success",
+        "tonalRamp": [
+          "oklch(15% 0.032 162.7)",
+          "oklch(25% 0.049 162.7)",
+          "oklch(36% 0.063 162.7)",
+          "oklch(47% 0.069 162.7)",
+          "oklch(58% 0.067 162.7)",
+          "oklch(69% 0.058 162.7)",
+          "oklch(81% 0.039 162.7)",
+          "oklch(95% 0.011 162.7)"
+        ]
+      },
+      "error": {
+        "displayName": "Rouge d’échec",
+        "role": "error",
+        "tonalRamp": [
+          "oklch(15% 0.064 22.1)",
+          "oklch(25% 0.100 22.1)",
+          "oklch(36% 0.128 22.1)",
+          "oklch(47% 0.140 22.1)",
+          "oklch(58% 0.137 22.1)",
+          "oklch(69% 0.117 22.1)",
+          "oklch(81% 0.079 22.1)",
+          "oklch(95% 0.022 22.1)"
+        ]
+      },
+      "error-bg": {
+        "displayName": "Fond d’échec",
+        "role": "error",
+        "tonalRamp": [
+          "oklch(15% 0.007 22.4)",
+          "oklch(25% 0.011 22.4)",
+          "oklch(36% 0.014 22.4)",
+          "oklch(47% 0.015 22.4)",
+          "oklch(58% 0.015 22.4)",
+          "oklch(69% 0.013 22.4)",
+          "oklch(81% 0.009 22.4)",
+          "oklch(95% 0.002 22.4)"
+        ]
+      },
+      "amber": {
+        "displayName": "Ambre de test en cours",
+        "role": "warning",
+        "tonalRamp": [
+          "oklch(15% 0.042 67.6)",
+          "oklch(25% 0.066 67.6)",
+          "oklch(36% 0.085 67.6)",
+          "oklch(47% 0.093 67.6)",
+          "oklch(58% 0.091 67.6)",
+          "oklch(69% 0.077 67.6)",
+          "oklch(81% 0.053 67.6)",
+          "oklch(95% 0.015 67.6)"
+        ]
+      },
+      "amber-bg": {
+        "displayName": "Fond de test en cours",
+        "role": "warning",
+        "tonalRamp": [
+          "oklch(15% 0.013 88.7)",
+          "oklch(25% 0.020 88.7)",
+          "oklch(36% 0.025 88.7)",
+          "oklch(47% 0.028 88.7)",
+          "oklch(58% 0.027 88.7)",
+          "oklch(69% 0.023 88.7)",
+          "oklch(81% 0.016 88.7)",
+          "oklch(95% 0.004 88.7)"
+        ]
+      },
+      "focus": {
+        "displayName": "Anneau de focus",
+        "role": "primary",
+        "tonalRamp": [
+          "oklch(15% 0.034 176.7)",
+          "oklch(25% 0.053 176.7)",
+          "oklch(36% 0.068 176.7)",
+          "oklch(47% 0.075 176.7)",
+          "oklch(58% 0.073 176.7)",
+          "oklch(69% 0.062 176.7)",
+          "oklch(81% 0.042 176.7)",
+          "oklch(95% 0.012 176.7)"
+        ]
+      },
+      "control-line": {
+        "displayName": "Contour des champs",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(15% 0.011 158.3)",
+          "oklch(25% 0.017 158.3)",
+          "oklch(36% 0.021 158.3)",
+          "oklch(47% 0.023 158.3)",
+          "oklch(58% 0.023 158.3)",
+          "oklch(69% 0.019 158.3)",
+          "oklch(81% 0.013 158.3)",
+          "oklch(95% 0.004 158.3)"
+        ]
+      },
+      "untested-text": {
+        "displayName": "Libellé de source non testée",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(15% 0.016 156.7)",
+          "oklch(25% 0.025 156.7)",
+          "oklch(36% 0.032 156.7)",
+          "oklch(47% 0.035 156.7)",
+          "oklch(58% 0.034 156.7)",
+          "oklch(69% 0.029 156.7)",
+          "oklch(81% 0.020 156.7)",
+          "oklch(95% 0.006 156.7)"
+        ]
+      },
+      "untested-bg": {
+        "displayName": "Fond de source non testée",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(15% 0.003 145.5)",
+          "oklch(25% 0.005 145.5)",
+          "oklch(36% 0.006 145.5)",
+          "oklch(47% 0.007 145.5)",
+          "oklch(58% 0.007 145.5)",
+          "oklch(69% 0.006 145.5)",
+          "oklch(81% 0.004 145.5)",
+          "oklch(95% 0.001 145.5)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "headline": {
+        "displayName": "Titre de page",
+        "purpose": "Identifie la vue active et s’adapte à la largeur de la fenêtre."
+      },
+      "title": {
+        "displayName": "Titre de section",
+        "purpose": "Délimite les sections des formulaires et identifie les panneaux."
+      },
+      "body": {
+        "displayName": "Texte courant",
+        "purpose": "Porte le texte d’interface avec des chiffres tabulaires."
+      },
+      "label": {
+        "displayName": "Libellé",
+        "purpose": "Précède chaque champ du formulaire."
+      },
+      "technical": {
+        "displayName": "Valeurs techniques",
+        "purpose": "Distingue les adresses hôte et port, les noms qualifiés, les types SQL et les cellules de l’aperçu."
+      }
+    },
+    "shadows": [
+      {
+        "name": "filtre-actif",
+        "value": "0 1px 3px #17301e17",
+        "purpose": "Marque le filtre segmenté actif."
+      }
+    ],
+    "motion": [
+      {
+        "name": "rotation-chargement",
+        "value": "spin .75s linear infinite",
+        "purpose": "Signale un traitement en cours. La réduction des animations arrête la rotation."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "navigation-resserree",
+        "value": "1120px"
+      },
+      {
+        "name": "diagnostic-empile",
+        "value": "940px"
+      },
+      {
+        "name": "navigation-haute",
+        "value": "700px"
+      },
+      {
+        "name": "champs-empiles",
+        "value": "410px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Action principale",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Commande mise en avant dans l’en-tête de la liste des sources.",
+      "html": "<button class=\"ds-button-primary\" type=\"button\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 5v14M5 12h14\"/></svg>Ajouter une source</button>",
+      "css": ".ds-button-primary { font: 14px/1.5 'Inter Variable', Inter, sans-serif; font-weight: 650; line-height: 1.35; box-sizing: border-box; min-height: 38px; padding: 7px 13px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; border: 1px solid var(--accent, #165b4b); border-radius: var(--control, 8px); background: var(--accent, #165b4b); color: white; white-space: nowrap; cursor: pointer; }\n.ds-button-primary:hover:not(:disabled) { background: var(--accent-hover, #104638); border-color: var(--accent-hover, #104638); }\n.ds-button-primary:focus-visible { outline: 2px solid var(--focus, #276f60); outline-offset: 3px; }\n.ds-button-primary:disabled { opacity: .62; cursor: not-allowed; }\n.ds-button-primary svg { width: 18px; height: 18px; flex: none; }"
+    },
+    {
+      "name": "Action secondaire",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Action à contour utilisée pour lancer le test de connexion.",
+      "html": "<button class=\"ds-button-secondary\" type=\"button\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m13 2-9 12h7l-1 8 10-12h-7l1-8Z\"/></svg>Tester la connexion</button>",
+      "css": ".ds-button-secondary { font: 14px/1.5 'Inter Variable', Inter, sans-serif; font-weight: 650; line-height: 1.35; box-sizing: border-box; min-height: 38px; padding: 7px 13px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; border: 1px solid #cad6cc; border-radius: var(--control, 8px); background: white; color: var(--ink, #192823); white-space: nowrap; cursor: pointer; }\n.ds-button-secondary:hover:not(:disabled) { background: #eff4ed; border-color: #adc4b5; }\n.ds-button-secondary:focus-visible { outline: 2px solid var(--focus, #276f60); outline-offset: 3px; }\n.ds-button-secondary:disabled { opacity: .62; cursor: not-allowed; }\n.ds-button-secondary svg { width: 18px; height: 18px; flex: none; }"
+    },
+    {
+      "name": "Champ de formulaire",
+      "kind": "input",
+      "refersTo": "text-field",
+      "description": "Le libellé précède le champ et le message de validation s’affiche sous la saisie.",
+      "html": "<label class=\"ds-field-label\">Nom de la connexion<input class=\"ds-text-field\" placeholder=\"Ex. Finance locale\"></label>",
+      "css": ".ds-field-label { display: grid; gap: 5px; font: 14px/1.5 'Inter Variable', Inter, sans-serif; font-size: .85rem; font-weight: 650; color: var(--ink, #192823); }\n.ds-text-field { box-sizing: border-box; min-width: 0; width: 100%; min-height: 36px; padding: 6px 9px; border: 1px solid var(--control-line, #86968c); border-radius: 7px; background: white; color: inherit; font: inherit; font-weight: 480; }\n.ds-text-field::placeholder { color: #64736a; }\n.ds-text-field[aria-invalid=true] { border-color: #a83c42; }\n.ds-text-field:focus-visible { outline: 2px solid var(--focus, #276f60); outline-offset: 3px; }"
+    },
+    {
+      "name": "Navigation principale",
+      "kind": "nav",
+      "refersTo": "navigation-link",
+      "description": "Le lien de la vue active reçoit un fond vert pâle.",
+      "html": "<nav class=\"ds-nav\" aria-label=\"Navigation principale\"><a class=\"ds-nav-link ds-nav-selected\" href=\"#sources\" aria-current=\"page\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><ellipse cx=\"12\" cy=\"5\" rx=\"7.5\" ry=\"3\"/><path d=\"M4.5 5v14c0 4 15 4 15 0V5M4.5 12c0 4 15 4 15 0\"/></svg>Data Sources</a><a class=\"ds-nav-link\" href=\"#explorer\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M3 9h18M3 14h18M9 9v11\"/></svg>Source Explorer</a></nav>",
+      "css": ".ds-nav { display: grid; gap: 5px; width: 226px; box-sizing: border-box; padding: 26px 16px 18px; background: var(--sidebar, #142c29); font: 14px/1.5 'Inter Variable', Inter, sans-serif; }\n.ds-nav-link { box-sizing: border-box; min-height: 42px; display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 8px; color: var(--side-text, #b9d1c7); font-weight: 570; text-decoration: none; }\n.ds-nav-link:hover { background: #26423a; color: white; }\n.ds-nav-link.ds-nav-selected { background: #c1e3ce; color: #172e25; font-weight: 700; }\n.ds-nav-link:focus-visible { outline: 2px solid #c1e3ce; outline-offset: 3px; }\n.ds-nav-link svg { width: 18px; height: 18px; flex: none; }\n@media (max-width: 1120px) { .ds-nav { width: 181px; padding-inline: 10px; } }\n@media (max-width: 700px) { .ds-nav { width: 100%; display: flex; flex-wrap: wrap; gap: 4px; padding: 10px 14px; } .ds-nav-link { min-height: 33px; } }"
+    },
+    {
+      "name": "Statuts de connexion",
+      "kind": "chip",
+      "refersTo": "status-connected",
+      "description": "Chaque statut associe un libellé et une pastille. Les exemples représentent les variantes visuelles.",
+      "html": "<div class=\"ds-statuses\"><span class=\"ds-status\" data-state=\"CONNECTED\"><i></i>Connectée</span><span class=\"ds-status\" data-state=\"FAILED\"><i></i>En échec</span><span class=\"ds-status\" data-state=\"TESTING\"><i></i>Test en cours</span><span class=\"ds-status\" data-state=\"UNTESTED\"><i></i>Non testée</span></div>",
+      "css": ".ds-statuses { font: 14px/1.5 'Inter Variable', Inter, sans-serif; display: flex; flex-wrap: wrap; gap: 8px; }\n.ds-status { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; background: #edf1ed; color: #43594b; border-radius: 20px; padding: 4px 8px; font-size: .78rem; font-weight: 680; }\n.ds-status i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }\n.ds-status[data-state=CONNECTED] { background: var(--mint, #e6f1ea); color: #23573c; }\n.ds-status[data-state=FAILED] { background: var(--error-bg, #fceeed); color: var(--error, #972d32); }\n.ds-status[data-state=TESTING] { background: var(--amber-bg, #fbf3df); color: var(--amber, #805218); }"
+    },
+    {
+      "name": "Panneau du catalogue",
+      "kind": "card",
+      "refersTo": "surface",
+      "description": "Panneau blanc à bordure fine, ici avec le schéma et la table sélectionnée.",
+      "html": "<section class=\"ds-catalogue\"><h2>Catalogue</h2><label class=\"ds-catalogue-label\">Schéma<select><option>dbo</option></select></label><button class=\"ds-catalogue-table\" type=\"button\" aria-pressed=\"true\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M3 9h18M3 14h18M9 9v11\"/></svg>Invoice</button></section>",
+      "css": ".ds-catalogue { min-width: 0; padding: 12px; border: 1px solid var(--line, #dbe2db); border-radius: var(--radius, 12px); background: var(--white, #fff); color: var(--ink, #192823); font: 14px/1.5 'Inter Variable', Inter, sans-serif; }\n.ds-catalogue h2 { margin: 0 0 10px; font-size: 1.05rem; line-height: 1.35; letter-spacing: -.015em; }\n.ds-catalogue-label { display: grid; gap: 5px; font-size: .85rem; font-weight: 650; }\n.ds-catalogue select { box-sizing: border-box; width: 100%; min-height: 36px; padding: 6px 9px; border: 1px solid var(--control-line, #86968c); border-radius: 7px; background: white; color: inherit; font: inherit; font-weight: 480; }\n.ds-catalogue-table { display: flex; align-items: center; gap: 8px; width: 100%; padding: 7px; border: 0; border-radius: 7px; font: inherit; text-align: left; color: var(--ink, #192823); background: white; cursor: pointer; }\n.ds-catalogue-table:hover, .ds-catalogue-table[aria-pressed=true] { color: var(--accent, #165b4b); background: var(--mint, #e6f1ea); }\n.ds-catalogue-table:focus-visible, .ds-catalogue select:focus-visible { outline: 2px solid var(--focus, #276f60); outline-offset: 3px; }\n.ds-catalogue-table svg { width: 18px; height: 18px; flex: none; }"
+    },
+    {
+      "name": "Diagnostic de connexion",
+      "kind": "custom",
+      "refersTo": "diagnostic-success",
+      "description": "Exemple de résultat réussi associant un résumé et quatre étapes libellées.",
+      "html": "<section class=\"ds-diagnostic\" aria-label=\"Diagnostic de connexion\"><h2>Test de connexion</h2><div class=\"ds-diagnostic-banner\" data-state=\"SUCCEEDED\" aria-live=\"polite\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m5 12 4 4 10-10\"/></svg><div><strong>Connexion réussie</strong><p>Vous pouvez enregistrer cette connexion.</p></div></div><ol class=\"ds-diagnostic-steps\"><li data-state=\"PASSED\"><span class=\"ds-diagnostic-icon\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m5 12 4 4 10-10\"/></svg></span><strong>Joindre le serveur</strong><span class=\"ds-diagnostic-state\">Réussi</span></li><li data-state=\"PASSED\"><span class=\"ds-diagnostic-icon\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m5 12 4 4 10-10\"/></svg></span><strong>Sécuriser la connexion</strong><span class=\"ds-diagnostic-state\">Réussi</span></li><li data-state=\"PASSED\"><span class=\"ds-diagnostic-icon\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m5 12 4 4 10-10\"/></svg></span><strong>S’authentifier</strong><span class=\"ds-diagnostic-state\">Réussi</span></li><li data-state=\"PASSED\"><span class=\"ds-diagnostic-icon\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m5 12 4 4 10-10\"/></svg></span><strong>Ouvrir la base</strong><span class=\"ds-diagnostic-state\">Réussi</span></li></ol></section>",
+      "css": ".ds-diagnostic { min-width: 0; padding: 15px; border: 1px solid var(--line, #dbe2db); border-radius: var(--radius, 12px); background: var(--white, #fff); color: var(--ink, #192823); font: 14px/1.5 'Inter Variable', Inter, sans-serif; }\n.ds-diagnostic h2 { margin: 0 0 11px; font-size: 1.05rem; line-height: 1.35; letter-spacing: -.015em; }\n.ds-diagnostic-banner { display: flex; align-items: flex-start; gap: 8px; padding: 10px; border: 1px solid var(--line, #dbe2db); border-radius: 8px; background: #f0f4ee; color: #365143; }\n.ds-diagnostic-banner[data-state=SUCCEEDED] { background: var(--mint, #e6f1ea); color: #215740; }\n.ds-diagnostic-banner[data-state=FAILED] { background: var(--error-bg, #fceeed); color: var(--error, #972d32); border-color: #e8b7b6; }\n.ds-diagnostic-banner p { margin: 3px 0 0; font-size: .82rem; }\n.ds-diagnostic-steps { display: grid; list-style: none; margin: 10px 0 0; padding: 0; }\n.ds-diagnostic-steps li { display: grid; grid-template-columns: 23px minmax(0, 1fr) auto; gap: 7px; align-items: start; padding: 9px 0; border-bottom: 1px solid var(--line, #dbe2db); }\n.ds-diagnostic-steps strong { font-size: .87rem; }\n.ds-diagnostic-icon { width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; color: var(--muted, #53655b); background: #eef3ed; }\n.ds-diagnostic-steps [data-state=PASSED] .ds-diagnostic-icon { color: var(--accent, #165b4b); background: var(--mint, #e6f1ea); }\n.ds-diagnostic-steps [data-state=FAILED] .ds-diagnostic-icon, .ds-diagnostic-steps [data-state=FAILED] .ds-diagnostic-state { color: var(--error, #972d32); }\n.ds-diagnostic-state { padding-top: 2px; color: var(--muted, #53655b); font-weight: 600; font-size: .71rem; white-space: nowrap; }\n.ds-diagnostic-banner svg { width: 18px; height: 18px; flex: none; }\n.ds-diagnostic-icon svg { width: 14px; height: 14px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Espace de travail local",
+    "overview": "La navigation vert profond situe l’utilisateur. Les surfaces blanches sur fond ivoire délimitent les formulaires, le catalogue et les tableaux. La densité permet de comparer les connexions et de repérer la prochaine action.\n\nLe diagnostic rend le test de connexion lisible avec un résumé et le détail de chaque vérification. Les couleurs, les libellés et les icônes donnent des repères communs à la liste des sources et au formulaire.",
+    "keyCharacteristics": [
+      "Navigation vert profond et contenu clair.",
+      "Surfaces plates, délimitées par des bordures fines.",
+      "Valeurs techniques en chasse fixe et chiffres tabulaires.",
+      "Diagnostic par étape avec libellé et état explicites."
+    ],
+    "rules": [],
+    "dos": [
+      "Garder les libellés explicites à côté des couleurs et des pictogrammes d’état.",
+      "Afficher les résultats et mesures que le serveur a effectivement renvoyés.",
+      "Conserver le défilement dans le conteneur du tableau sur les écrans étroits."
+    ],
+    "donts": []
+  }
+}

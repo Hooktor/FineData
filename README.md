@@ -2,7 +2,7 @@
 
 Projet local de Data Engineering — Angular + Spring Boot + stockage objet S3 + Trino.
 
-**État actuel** — infrastructure locale P1 et outil de qualification. Le backend et le frontend sont prévus en P2.
+**État actuel** — infrastructure locale P1 et application P2. Le parcours SQL Server couvre le diagnostic, l’enregistrement, l’exploration des tables et l’aperçu des données.
 
 - [Cahier des charges](docs/requirements/scope.md)
 - [Architecture](docs/architecture/architecture.md) et [décisions](docs/architecture/decisions.md)
@@ -12,6 +12,6 @@ Projet local de Data Engineering — Angular + Spring Boot + stockage objet S3 +
 - [Sécurité](docs/architecture/security.md) / [Installation cible](docs/infrastructure/local.md)
 - [Roadmap](docs/roadmap.md) / [Instructions agents](AGENTS.md)
 
-Démarrer avec le [guide d’installation et de restauration](docs/infrastructure/local.md). Le [rapport P1](docs/infrastructure/p1-qualification.md) consigne les versions et résultats observés. Le premier parcours vertical SQL Server reste prévu en P3.
+Démarrer l’application avec le [guide P2 et le profil de démonstration SQL Server](docs/infrastructure/p2-demo.md). L’infrastructure analytique a son [guide P1](docs/infrastructure/local.md) et son [rapport de qualification](docs/infrastructure/p1-qualification.md).
 
 Utiliser les skills du projet, vérifier les licences et la provenance des skills tiers avant publication et conserver leurs fichiers existants. La licence de FineData reste à choisir par le groupe.

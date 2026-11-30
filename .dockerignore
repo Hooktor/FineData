@@ -1,0 +1,12 @@
+.git
+.agents
+local-data
+infra
+**/node_modules
+**/target
+**/dist
+**/.angular
+**/playwright-report
+**/test-results
+.env
+.env.*

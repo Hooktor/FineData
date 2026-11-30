@@ -1,0 +1,67 @@
+<section class="page">
+  <a class="back" routerLink="/sources"><fd-icon name="arrow"/> Data Sources</a>
+  <div class="page-heading"><div>
+    <h1>{{id ? 'Modifier la connexion' : engine() ? 'Ajouter une connexion SQL Server' : 'Ajouter une source'}}</h1>
+    <p>{{engine() ? 'Vérifiez l’accès à la base avant d’enregistrer cette connexion.' : 'Choisissez le moteur de la base de données à connecter.'}}</p>
+  </div></div>
+  @if (error()) { <p class="notice danger" role="alert">{{error()}}</p> }
+  @if (loading()) { <div class="surface empty" role="status"><span class="spinner"></span><p>Chargement…</p></div> }
+  @else if (!engine() && !id) {
+    <div class="surface engine-picker">
+      @for (option of engines(); track option.engine) {
+        <button (click)="choose(option)" [disabled]="!option.supported" class="engine-option">
+          <span class="engine-icon"><fd-icon name="database"/></span><span><strong>{{option.label}}</strong><small>{{option.supported ? 'Authentification SQL Server' : 'Indisponible dans cette phase'}}</small></span>
+          @if(option.supported){<fd-icon name="chevron"/>}
+        </button>
+      }
+    </div>
+  } @else if (engine()) {
+    <div class="form-layout">
+      <form class="surface source-form" [formGroup]="form" (ngSubmit)="save()" novalidate>
+        <fieldset [disabled]="busy() || saving()">
+          <section class="form-section">
+            <h2>Connexion</h2>
+            <div class="fields"><label>Moteur<div class="static-input"><fd-icon name="database"/> Microsoft SQL Server</div></label>
+              <label>Nom de la connexion<input formControlName="name" placeholder="Ex. Finance locale" [attr.aria-invalid]="invalid('name')">
+                @if (invalid('name')) { <small class="field-error">Saisissez un nom (128 caractères maximum).</small> }</label>
+            </div>
+          </section>
+          <section class="form-section">
+            <h2>Serveur</h2>
+            <div class="fields host-fields"><label>Hôte<input formControlName="host" placeholder="Ex. demo-sqlserver" [attr.aria-invalid]="invalid('host')">
+              @if (invalid('host')) { <small class="field-error">Saisissez un nom d’hôte ou une adresse IPv4.</small> }</label>
+              <label>Port<input type="number" formControlName="port" [attr.aria-invalid]="invalid('port')">
+                @if(invalid('port')){<small class="field-error">De 1 à 65535.</small>}</label></div>
+            <label>Nom de la base<input formControlName="database" placeholder="Ex. FineDataDemo" [attr.aria-invalid]="invalid('database')">
+              @if(invalid('database')){<small class="field-error">Saisissez le nom de la base.</small>}</label>
+          </section>
+          <section class="form-section">
+            <h2>Authentification</h2><p>Utilisez un compte SQL Server en lecture seule.</p>
+            <div class="fields"><label>Nom d’utilisateur<input formControlName="username" autocomplete="off" [attr.aria-invalid]="invalid('username')">
+              @if(invalid('username')){<small class="field-error">Saisissez le nom d’utilisateur.</small>}</label>
+              <label>Mot de passe<div class="password-field">
+                <input [type]="show() ? 'text' : 'password'" formControlName="password" autocomplete="new-password" [attr.aria-invalid]="invalid('password')">
+                <button class="icon-button" type="button" (click)="show.set(!show())" [attr.aria-label]="show() ? 'Masquer le mot de passe' : 'Afficher le mot de passe'"><fd-icon name="eye"/></button></div>
+                @if(invalid('password')){<small class="field-error">Saisissez le mot de passe.</small>}
+              </label>
+            </div>
+          </section>
+          <details class="advanced"><summary>Paramètres avancés</summary>
+            <label class="check"><input type="checkbox" formControlName="tls_enabled"> Exiger une connexion TLS</label>
+            @if(form.controls.tls_enabled.value){
+              <label class="check"><input type="checkbox" formControlName="trust_server_certificate"> Faire confiance au certificat du serveur</label>
+              <small>Réservé aux serveurs de démonstration avec un certificat auto-signé.</small>
+            }
+            <label class="timeout">Délai maximal (secondes)<input type="number" formControlName="timeout_seconds" [attr.aria-invalid]="invalid('timeout_seconds')">
+              @if(invalid('timeout_seconds')){<small class="field-error">De 1 à 60 secondes.</small>}</label>
+          </details>
+        </fieldset>
+        <div class="form-actions"><a class="button" routerLink="/sources">Annuler</a>
+          <div><button class="button" type="button" (click)="runTest()" [disabled]="busy() || saving()"><fd-icon name="bolt"/> Tester la connexion</button>
+          <button class="button primary" type="submit" [disabled]="diagnostic()?.status !== 'SUCCEEDED' || busy() || saving()">{{saving() ? 'Enregistrement…' : 'Enregistrer la connexion'}}</button></div>
+        </div>
+      </form>
+      <fd-diagnostic [test]="diagnostic()" [busy]="busy()" (cancellation)="cancel()"/>
+    </div>
+  }
+</section>

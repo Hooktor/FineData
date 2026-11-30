@@ -1,0 +1,53 @@
+<section class="page">
+  <a class="back" routerLink="/sources"><fd-icon name="arrow"/> Data Sources</a>
+  <div class="page-heading"><div><h1>Source Explorer</h1><p>{{source() ? source()?.name + ' · ' + source()?.database : 'Parcourez les schémas et consultez un aperçu des données.'}}</p></div></div>
+  @if(error()){<p class="notice danger" role="alert">{{error()}} <button class="button compact" (click)="load()">Réessayer</button></p>}
+  @if(busy()){<div class="surface empty" role="status"><span class="spinner"></span><p>Chargement des métadonnées…</p></div>}
+  @else if(!id){
+    <div class="surface engine-picker">
+      @for(item of sources();track item.id){<a class="engine-option" [routerLink]="['/explorer',item.id]"><span class="engine-icon"><fd-icon name="database"/></span><span><strong>{{item.name}}</strong><small>{{item.database}}</small></span><fd-icon name="chevron"/></a>}
+      @empty{<div class="empty"><h2>Aucune source à explorer</h2><a class="button primary" routerLink="/sources/new">Ajouter une source</a></div>}
+    </div>
+  } @else {
+    <div class="explorer-layout">
+      <aside class="surface tree" aria-label="Schémas et tables">
+        <h2>Catalogue</h2>
+        <label>Schéma <select [value]="schema" (change)="chooseSchema($any($event.target).value)">@for(item of schemas();track item){<option [value]="item">{{item}}</option>}</select></label>
+        <div class="tree-title">Tables <span>{{total}}</span></div>
+        @for(table of tables();track table.id){
+          <button [class.selected]="selected()?.id===table.id" [attr.aria-pressed]="selected()?.id===table.id" class="tree-button" (click)="choose(table)"><fd-icon name="table"/> <span>{{table.name}}</span></button>
+        } @empty {<p class="muted">Aucune table accessible.</p>}
+        @if(total>25){<div class="pagination"><button class="button compact" [disabled]="!page" (click)="chooseSchema(schema,page-1)">Préc.</button><button class="button compact" [disabled]="(page+1)*25>=total" (click)="chooseSchema(schema,page+1)">Suiv.</button></div>}
+      </aside>
+      <section class="surface explorer-content">
+        @if(selected(); as table){
+          <div class="detail-heading"><span class="engine-icon"><fd-icon name="table"/></span><div><h2>{{table.name}}</h2><p class="technical">{{table.schema}}.{{table.name}}</p></div></div>
+          <div class="tabbar" aria-label="Contenu de la table">
+            <button [class.selected]="tab==='columns'" [attr.aria-pressed]="tab==='columns'" (click)="tab='columns'">Colonnes</button>
+            <button [class.selected]="tab==='preview'" [attr.aria-pressed]="tab==='preview'" (click)="showPreview()">Aperçu des données</button>
+          </div>
+          @if(detailError()){<p class="notice danger" role="alert">{{detailError()}}</p>}
+          @if(loadingDetail()){<div class="empty" role="status"><span class="spinner"></span><p>Lecture de la source…</p></div>}
+          @else if(tab==='columns'){
+            <p class="table-hint">Faites défiler le tableau pour accéder à toutes les colonnes.</p>
+            <div class="table-scroll" role="region" aria-label="Tableau des colonnes" tabindex="0"><table><thead><tr><th>Colonne</th><th>Type source</th><th>Acceptant NULL</th><th>Précision</th><th>Échelle</th></tr></thead><tbody>
+              @for(c of columns();track c.ordinal){<tr><td><strong>{{c.name}}</strong> @if(table.primary_key.includes(c.name)){<span class="pk" title="Clé primaire"><fd-icon name="key"/><span class="sr-only">Clé primaire</span></span>}</td><td class="technical">{{c.source_type}}</td><td>{{c.nullable?'Oui':'Non'}}</td><td>{{c.precision??'—'}}</td><td>{{c.scale??'—'}}</td></tr>}
+            </tbody></table></div>
+          } @else {
+            <div class="preview-controls"><label>Nombre maximal de lignes <select [value]="limit" (change)="limit=+$any($event.target).value;showPreview()"><option value="10">10</option><option value="25">25</option><option value="50">50</option><option value="100">100</option></select></label>
+              <p>{{preview()?.rows?.length ?? 0}} lignes affichées @if(preview()?.truncated){ · résultat limité }</p></div>
+            @if(preview();as data){
+              <p class="table-hint">Faites défiler le tableau pour accéder à toutes les colonnes.</p>
+              <div class="table-scroll" role="region" aria-label="Tableau de l’aperçu" tabindex="0"><table><thead><tr>@for(col of data.columns;track col.ordinal){<th>{{col.name}}</th>}</tr></thead><tbody>
+                @for(row of data.rows;track $index){<tr>@for(cell of row;track $index){<td class="technical" [class.null]="cell===null">{{render(cell)}}</td>}</tr>}
+              </tbody></table></div>
+              @if(!data.rows.length){<div class="empty"><p>Cette table est vide.</p></div>}
+            }
+          }
+        } @else {
+          <div class="empty"><span class="empty-icon"><fd-icon name="table"/></span><h2>Sélectionnez une table</h2><p>Choisissez une table dans le catalogue pour afficher ses colonnes et ses données.</p></div>
+        }
+      </section>
+    </div>
+  }
+</section>

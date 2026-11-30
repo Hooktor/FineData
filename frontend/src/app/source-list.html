@@ -1,0 +1,60 @@
+<section class="page">
+  <div class="page-heading">
+    <div><h1>Data Sources</h1><p>Connectez vos bases de données et explorez leurs schémas, tables et colonnes.</p></div>
+    <a class="button primary" routerLink="/sources/new"><fd-icon name="plus"/> Ajouter une source</a>
+  </div>
+  <div class="surface">
+    <div class="toolbar">
+      <label class="search"><fd-icon name="search"/><input aria-label="Rechercher des sources" placeholder="Rechercher par nom, hôte ou base" [value]="search" (input)="query($any($event.target).value)"></label>
+      <div class="segmented" aria-label="Filtrer par statut">
+        @for (entry of filters; track entry.value) {
+          <button type="button" [class.selected]="entry.value === status" [attr.aria-pressed]="entry.value === status" (click)="filter(entry.value)">{{entry.label}}</button>
+        }
+      </div>
+    </div>
+    @if (notice()) { <p class="notice table-notice" role="status">{{notice()}}</p> }
+    @if (error()) {
+      <div class="empty" role="alert"><fd-icon name="error"/><h2>Sources indisponibles</h2><p>{{error()}}</p><button class="button" (click)="load()">Réessayer</button></div>
+    } @else if (loading() && !items().length) {
+      <div class="empty" role="status"><span class="spinner"></span><p>Chargement des sources…</p></div>
+    } @else if (!items().length) {
+      <div class="empty">
+        <span class="empty-icon"><fd-icon [name]="search || status ? 'search' : 'database'"/></span>
+        @if (search || status) {
+          <h2>Aucune source ne correspond</h2><p>Essayez un autre nom, hôte ou filtre de statut.</p>
+          <button class="button" (click)="clear()">Effacer les filtres</button>
+        } @else {
+          <h2>Aucune source pour le moment</h2><p>Préparez l’hôte, le nom de la base et un compte en lecture pour connecter votre première source.</p>
+          <a class="button primary" routerLink="/sources/new"><fd-icon name="plus"/> Ajouter une source</a>
+        }
+      </div>
+    } @else {
+      <p class="table-hint">Faites défiler le tableau pour accéder à toutes les colonnes.</p>
+      <div class="table-scroll" role="region" aria-label="Tableau des sources" tabindex="0"><table>
+        <thead><tr><th scope="col">Connexion</th><th scope="col">Serveur / Base</th><th scope="col">Statut</th><th scope="col">Dernier test</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+        <tbody>
+          @for (source of items(); track source.id) {
+            <tr>
+              <td><div class="source-name"><span class="engine-icon"><fd-icon name="database"/></span><div><strong>{{source.name}}</strong><small>Microsoft SQL Server</small></div></div></td>
+              <td><div class="technical">{{source.host}}:{{source.port}}</div><small>{{source.database}}</small></td>
+              <td><span class="tag" [attr.data-state]="source.status"><i></i>{{statusLabel[source.status]}}</span></td>
+              <td class="date">{{source.last_test_at ? (source.last_test_at | date:'dd/MM/yyyy HH:mm') : 'Jamais'}}</td>
+              <td><div class="row-actions">
+                <button class="button compact" [disabled]="!!activeId()" (click)="retest(source)"><fd-icon name="bolt"/> {{activeId() === source.id ? 'Test…' : 'Tester'}}</button>
+                <a class="button compact" [routerLink]="['/explorer',source.id]">Explorer <fd-icon name="chevron"/></a>
+                <details class="row-menu"><summary [attr.aria-label]="'Actions pour ' + source.name"><fd-icon name="more"/></summary>
+                  <div><a [routerLink]="['/sources',source.id,'edit']">Modifier</a><button (click)="remove(source)">Supprimer</button></div>
+                </details>
+              </div></td>
+            </tr>
+          }
+        </tbody>
+      </table></div>
+      <div class="table-footer"><span>{{total()}} {{total() === 1 ? 'source' : 'sources'}} · Le statut reflète le dernier test.</span>
+        @if (total() > size || page > 0) {
+          <div class="pagination"><button class="button compact" [disabled]="!page" (click)="go(page-1)">Précédent</button><span>{{page+1}}</span><button class="button compact" [disabled]="(page+1)*size >= total()" (click)="go(page+1)">Suivant</button></div>
+        }
+      </div>
+    }
+  </div>
+</section>

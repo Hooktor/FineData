@@ -1,0 +1,46 @@
+spring:
+  config:
+    import: optional:configtree:/run/secrets/
+  datasource:
+    url: ${FINEDATA_DB_URL:jdbc:postgresql://localhost:5432/finedata}
+    username: ${FINEDATA_DB_USER:finedata}
+    password: ${finedata-db-password}
+    hikari:
+      maximum-pool-size: 6
+      connection-timeout: 5000
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  mvc:
+    problemdetails:
+      enabled: true
+  jackson:
+    property-naming-strategy: SNAKE_CASE
+    deserialization:
+      fail-on-unknown-properties: true
+server:
+  error:
+    include-message: never
+    include-binding-errors: never
+    include-stacktrace: never
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: never
+springdoc:
+  swagger-ui:
+    url: /contracts/openapi.yaml
+    disable-swagger-default-url: true
+finedata:
+  connectors:
+    allowed-targets: ${FINEDATA_ALLOWED_TARGETS:demo-sqlserver:1433,localhost:1433,127.0.0.1:1433,host.docker.internal:1433}
+    preview-limit: ${FINEDATA_PREVIEW_LIMIT:100}
+  browser-origin: ${FINEDATA_BROWSER_ORIGIN:http://localhost:4200}
+  encryption-key: ${finedata-encryption-key}
