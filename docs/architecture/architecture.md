@@ -47,5 +47,11 @@ Angular n'accède qu'à l'API FineData ; identifiants JDBC/S3/Trino côté serve
 ## Qualification RustFS
 La phase P1 qualifie RustFS 1.0.7 avec le SDK AWS Java v2 et la lecture Trino/Hive d’une table externe Parquet partitionnée et d’une table externe CSV, sur Windows x64 avec Docker Desktop. Les essais couvrent les opérations objet, le multipart, les checksums, deux écritures concurrentes et la restauration. Les emplacements catalogués utilisent `s3a://` pour que Hive puisse les résoudre. Iceberg et les benchmarks de performance restent dans leurs phases dédiées. [Résultats P1](../infrastructure/p1-qualification.md)
 
+## Benchmarks P5
+
+Le module `benchmarks` utilise les façades d’ingestion et de catalogue. PostgreSQL conserve les configurations immuables, les états, les exécutions et leurs mesures brutes. Un index partiel limite la file à une campagne active. Le scheduler dédié exécute les scénarios séquentiellement. Spring Batch lit SQL Server et produit les objets RustFS par les mêmes chemins que Storage Jobs. Hive et Trino publient et interrogent les versions issues des répétitions. Après interruption de l’application, PostgreSQL conserve les résultats partiels et la campagne est marquée en échec.
+
+Le résultat distingue le Parquet écrit directement du Parquet dérivé d’un CSV. Chaque répétition vérifie le chemin physique, le schéma et les invariants de protection. Les résultats contrôlés ne retiennent que les paires variant sur un paramètre. Le tableau de bord Angular lit des compteurs PostgreSQL et la comparaison repose sur les médianes des répétitions terminées. [Protocole](../benchmarks/protocol.md)
+
 ## Évolutions
 Kafka Connect/Debezium via profil optionnel ; snapshots, offsets, deletes, updates, replay, schémas et publication CDC cohérente ; Iceberg avec commits de snapshots et opérations de merge adaptées, pas append aveugle des mutations. DuckDB Appender typé uniquement derrière une interface de writer et comparé à Parquet direct. Versions et performances à mesurer.

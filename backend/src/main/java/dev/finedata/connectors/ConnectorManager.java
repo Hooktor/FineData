@@ -139,12 +139,12 @@ public class ConnectorManager {
     }
 
     public <T> T scan(ConnectionConfig config, String id, List<String> names, int fetchSize,
-                      int limit, Projection<T> projection) {
+                      int limit, List<String> orderColumns, Projection<T> projection) {
         return withConnection(config, connection -> {
             var table = withKeys(connection, findTable(connection, id));
             var available = new HashMap<String, Column>();
             columns(connection, table).forEach(column -> available.put(column.name(), column));
-            if (names.isEmpty() || !available.keySet().containsAll(names)) {
+            if (names.isEmpty() || !available.keySet().containsAll(names) || !names.containsAll(orderColumns)) {
                 throw new ApiFailure(HttpStatus.UNPROCESSABLE_ENTITY, "INVALID_PROJECTION",
                         "Une colonne demandée est absente de la table.");
             }
@@ -152,8 +152,10 @@ public class ConnectorManager {
             var dialect = connector(config);
             var expressions = names.stream().map(dialect::quote).toList();
             var qualified = dialect.quote(table.schema()) + "." + dialect.quote(table.name());
+            var order = orderColumns.isEmpty() ? "" : " ORDER BY " + String.join(", ",
+                    orderColumns.stream().map(dialect::quote).toList());
             var sql = limit > 0 ? dialect.previewSql(qualified, expressions, table.primaryKey(), limit)
-                    : "SELECT " + String.join(", ", expressions) + " FROM " + qualified;
+                    : "SELECT " + String.join(", ", expressions) + " FROM " + qualified + order;
             connection.setReadOnly(true);
             try (var statement = connection.createStatement(ResultSet.TYPE_FORWARD_ONLY, ResultSet.CONCUR_READ_ONLY)) {
                 statement.setFetchSize(fetchSize);

@@ -8,10 +8,17 @@ import { Explorer } from './app/explorer';
 import { IngestionWizard } from './app/ingestion-wizard';
 import { StorageJobs, StorageJobDetails } from './app/storage-jobs';
 import { CatalogList, DatasetDetails } from './app/catalog-pages';
+import { BenchmarkOverview, Dashboard } from './app/benchmark-pages';
+import { BenchmarkEditor } from './app/benchmark-editor';
+import { BenchmarkResults } from './app/benchmark-results';
 import { SqlExplorer } from './app/sql-explorer';
 
 bootstrapApplication(Shell, {providers: [provideHttpClient(), provideRouter([
-  {path: '', pathMatch: 'full', redirectTo: 'sources'},
+  {path: '', pathMatch: 'full', redirectTo: 'dashboard'},
+  {path: 'dashboard', component: Dashboard},
+  {path: 'benchmarks', component: BenchmarkOverview},
+  {path: 'benchmarks/new', component: BenchmarkEditor},
+  {path: 'benchmarks/:id', component: BenchmarkResults},
   {path: 'sources', component: SourceList},
   {path: 'sources/new', component: SourceForm},
   {path: 'sources/:id/edit', component: SourceForm},
@@ -25,5 +32,5 @@ bootstrapApplication(Shell, {providers: [provideHttpClient(), provideRouter([
   {path: 'catalog', component: CatalogList, data: {catalog: true}},
   {path: 'catalog/:id', component: DatasetDetails, data: {catalog: true}},
   {path: 'sql', component: SqlExplorer},
-  {path: '**', redirectTo: 'sources'},
+  {path: '**', redirectTo: 'dashboard'},
 ])]});

@@ -1,0 +1,28 @@
+<section class="page benchmark-page">
+  <div class="page-heading"><div><h1>Tableau de bord</h1><p>Retrouvez l’activité de votre plateforme locale.</p></div>
+    <a class="button primary" routerLink="/benchmarks">Voir les benchmarks</a>
+  </div>
+  @if (error()) { <p class="notice danger" role="alert">{{error()}}</p> }
+  @if (data(); as summary) {
+    <dl class="surface dashboard-indicators" aria-label="Indicateurs FineData">
+      <div><dt>Sources</dt><dd><a routerLink="/sources">{{magnitude(summary.sources, 0)}}</a></dd></div>
+      <div><dt>Datasets publiés</dt><dd><a routerLink="/catalog">{{magnitude(summary.datasets, 0)}}</a></dd></div>
+      <div><dt>Ingestions réussies</dt><dd><a routerLink="/storage/jobs">{{magnitude(summary.successful_jobs, 0)}}</a></dd></div>
+      <div><dt>Ingestions échouées</dt><dd><a routerLink="/storage/jobs">{{magnitude(summary.failed_jobs, 0)}}</a></dd></div>
+      <div><dt>Objets originaux stockés</dt><dd>{{bytes(summary.original_bytes)}}</dd></div>
+      <div><dt>Campagnes</dt><dd><a routerLink="/benchmarks">{{magnitude(summary.benchmark_campaigns, 0)}}</a></dd></div>
+    </dl>
+    <section class="surface">
+      <div class="toolbar"><h2>Activité récente</h2></div>
+      @if (summary.recent.length) {
+        <div class="table-scroll" role="region" tabindex="0" aria-label="Activité récente"><table>
+          <thead><tr><th scope="col">Événement</th><th scope="col">Type</th><th scope="col">Statut</th><th scope="col">Date</th></tr></thead>
+          <tbody>@for (item of summary.recent; track item.kind + item.id) {
+            <tr><td><a class="benchmark-link" [routerLink]="item.kind === 'JOB' ? ['/storage/jobs', item.id] : ['/benchmarks', item.id]">{{item.name}}</a></td>
+              <td>{{item.kind === 'JOB' ? 'Ingestion' : 'Benchmark'}}</td><td><span class="job-state" [attr.data-state]="item.state">{{states[item.state] || item.state}}</span></td><td>{{item.at | date:'dd/MM/yyyy HH:mm'}}</td></tr>
+          }</tbody>
+        </table></div>
+      } @else { <div class="empty"><p>Aucune activité enregistrée.</p></div> }
+    </section>
+  } @else if (!error()) { <p role="status">Chargement des indicateurs…</p> }
+</section>

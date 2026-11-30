@@ -976,129 +976,180 @@ paths:
         '503': *id006
   /benchmarks:
     post:
-      tags:
-      - Benchmarks
-      summary: Start controlled benchmark
+      tags: [Benchmarks]
       operationId: postBenchmarks
-      responses:
-        '202':
-          description: Accepted
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Benchmark'
-          headers:
-            Location:
-              description: URI of benchmark
-              schema:
-                type: string
-                format: uri-reference
-        '400': *id001
-        '404': *id002
-        '409': *id003
-        '422': *id004
-        '429': *id005
-        '503': *id006
-      description: Validate identical source, table, projection and comparable semantics across scenarios.
+      summary: Create a draft benchmark campaign
       requestBody:
         required: true
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/BenchmarkRequest'
+            schema: {$ref: '#/components/schemas/P5CampaignRequest'}
+      responses:
+        '201': {description: Draft, content: {application/json: {schema: {$ref: '#/components/schemas/P5Campaign'}}}}
+        '400': *id001
+        '422': *id004
     get:
-      tags:
-      - Benchmarks
-      summary: List benchmarks
+      tags: [Benchmarks]
       operationId: getBenchmarks
+      summary: List campaigns from newest to oldest
+      parameters: [*id008, *id009]
       responses:
-        '200':
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/BenchmarkPage'
+        '200': {description: Campaign history, content: {application/json: {schema: {type: object, properties: {items: {type: array, items: {$ref: '#/components/schemas/P5Campaign'}}, page: {type: integer}, size: {type: integer}, total: {type: integer}}}}}}
         '400': *id001
-        '404': *id002
-        '409': *id003
-        '422': *id004
-        '429': *id005
-        '503': *id006
-      parameters:
-      - *id008
-      - *id009
   /benchmarks/{id}:
+    parameters: &p5Id [{name: id, in: path, required: true, schema: *id007}]
     get:
-      tags:
-      - Benchmarks
-      summary: Get benchmark status
+      tags: [Benchmarks]
       operationId: getBenchmarksId
+      summary: Get campaign state and progress
       responses:
-        '200':
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Benchmark'
-        '400': *id001
+        '200': {description: Campaign, content: {application/json: {schema: {$ref: '#/components/schemas/P5Campaign'}}}}
+        '404': *id002
+  /benchmarks/{id}/launch:
+    parameters: *p5Id
+    post:
+      tags: [Benchmarks]
+      operationId: launchBenchmark
+      summary: Queue a draft for sequential execution
+      responses:
+        '202': {description: Queued, content: {application/json: {schema: {$ref: '#/components/schemas/P5Campaign'}}}}
         '404': *id002
         '409': *id003
-        '422': *id004
-        '429': *id005
-        '503': *id006
-      parameters:
-      - name: id
-        in: path
-        required: true
-        schema: *id007
-  /benchmarks/{id}/results:
+  /benchmarks/{id}/configurations:
+    parameters: *p5Id
     get:
-      tags:
-      - Benchmarks
-      summary: Get measured repetitions
+      tags: [Benchmarks]
+      operationId: getBenchmarkConfigurations
+      responses:
+        '200': {description: Saved scenarios in execution order, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/P5Scenario'}}}}}
+        '404': *id002
+  /benchmarks/{id}/results:
+    parameters: *p5Id
+    get:
+      tags: [Benchmarks]
       operationId: getBenchmarksIdResults
       responses:
-        '200':
-          description: OK
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/BenchmarkMeasure'
-        '400': *id001
+        '200': {description: Persisted raw runs including warmups and partial failures, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/P5Run'}}}}}
         '404': *id002
-        '409': *id003
-        '422': *id004
-        '429': *id005
-        '503': *id006
-      description: Actual results only; no fabricated values.
-      parameters:
-      - name: id
-        in: path
-        required: true
-        schema: *id007
-  /dashboard/summary:
+  /benchmarks/{id}/compare:
+    parameters: *p5Id
     get:
-      tags:
-      - Monitoring
-      summary: Get measured platform counts
-      operationId: getDashboardSummary
+      tags: [Benchmarks]
+      operationId: compareBenchmark
+      responses:
+        '200': {description: Measured statistics and controlled pairs, content: {application/json: {schema: {$ref: '#/components/schemas/P5Comparison'}}}}
+        '404': *id002
+  /benchmarks/{id}/export:
+    parameters: *p5Id
+    get:
+      tags: [Benchmarks]
+      operationId: exportBenchmark
+      parameters:
+      - {name: format, in: query, schema: {type: string, enum: [json, csv], default: json}}
       responses:
         '200':
-          description: OK
+          description: Campaign results with raw metrics
           content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Summary'
+            application/json: {schema: {$ref: '#/components/schemas/P5Export'}}
+            text/csv: {schema: {type: string}}
         '400': *id001
         '404': *id002
-        '409': *id003
-        '422': *id004
-        '429': *id005
-        '503': *id006
+  /dashboard/summary:
+    get:
+      tags: [Monitoring]
+      operationId: getDashboardSummary
+      summary: Get persisted platform counts and recent activity
+      responses:
+        '200': {description: Real platform counts, content: {application/json: {schema: {$ref: '#/components/schemas/P5Dashboard'}}}}
 components:
   schemas:
+    P5Scenario:
+      type: object
+      required: [label, format, compression, partition_by, batch_size]
+      properties:
+        label: {type: string, minLength: 1, maxLength: 80}
+        format: {type: string, enum: [CSV, PARQUET]}
+        compression: {type: string, enum: [UNCOMPRESSED, GZIP, SNAPPY, ZSTD]}
+        partition_by: {type: array, maxItems: 4, items: {type: string}}
+        batch_size: {type: integer, enum: [1000, 5000, 10000, 50000]}
+    P5CampaignRequest:
+      type: object
+      required: [name, source_id, table_id, columns, scenarios, fetch_size, warmup, repetitions, queries]
+      properties:
+        name: {type: string, minLength: 1, maxLength: 100}
+        source_id: {type: string, format: uuid}
+        table_id: {type: string, pattern: '^[a-f0-9]{64}$'}
+        columns:
+          type: array
+          minItems: 1
+          maxItems: 128
+          items:
+            type: object
+            required: [name, policy]
+            properties:
+              name: {type: string}
+              policy: {type: string, enum: [NONE, FULL_MASK, PARTIAL_MASK, HASH, NULLIFY, EXCLUDE]}
+        scenarios: {type: array, minItems: 2, maxItems: 12, items: {$ref: '#/components/schemas/P5Scenario'}}
+        fetch_size: {type: integer, minimum: 1, maximum: 5000}
+        warmup: {type: integer, minimum: 0, maximum: 2}
+        repetitions: {type: integer, minimum: 3, maximum: 6}
+        queries:
+          type: array
+          minItems: 1
+          maxItems: 6
+          uniqueItems: true
+          items: {type: string, enum: [COUNT, SUM, STATUS, PERIOD, PARTITION_FILTER, PROJECTION]}
+        amount_column: {type: [string, 'null']}
+        status_column: {type: [string, 'null']}
+        date_column: {type: [string, 'null']}
+        period_start: {type: [string, 'null'], format: date}
+        period_end: {type: [string, 'null'], format: date}
+        projection: {type: array, items: {type: string}}
+    P5Campaign:
+      type: object
+      properties:
+        id: {type: string, format: uuid}
+        request: {$ref: '#/components/schemas/P5CampaignRequest'}
+        environment: {type: object, additionalProperties: true}
+        state: {type: string, enum: [DRAFT, PENDING, RUNNING, COMPLETED, FAILED]}
+        completed_runs: {type: integer}
+        expected_runs: {type: integer}
+        created_at: {type: string, format: date-time}
+        started_at: {type: [string, 'null'], format: date-time}
+        finished_at: {type: [string, 'null'], format: date-time}
+        error: {type: [string, 'null']}
+    P5Run:
+      type: object
+      properties:
+        ordinal: {type: integer}
+        scenario_index: {type: integer}
+        repetition: {type: integer}
+        warmup: {type: boolean}
+        job_id: {type: [string, 'null'], format: uuid}
+        state: {type: string, enum: [RUNNING, COMPLETED, FAILED]}
+        result: {type: [object, 'null'], additionalProperties: true}
+        error: {type: [string, 'null']}
+    P5Comparison:
+      type: object
+      properties:
+        scenarios: {type: array, items: {type: object, additionalProperties: true}}
+        pairs: {type: array, items: {type: object, additionalProperties: true}}
+    P5Export:
+      type: object
+      properties:
+        campaign: {$ref: '#/components/schemas/P5Campaign'}
+        runs: {type: array, items: {$ref: '#/components/schemas/P5Run'}}
+        comparison: {$ref: '#/components/schemas/P5Comparison'}
+    P5Dashboard:
+      type: object
+      properties:
+        sources: {type: integer}
+        datasets: {type: integer}
+        successful_jobs: {type: integer}
+        failed_jobs: {type: integer}
+        original_bytes: {type: integer}
+        benchmark_campaigns: {type: integer}
+        recent: {type: array, items: {type: object, additionalProperties: true}}
     Listing:
       type: object
       properties:
@@ -1154,6 +1205,8 @@ components:
         truncated: {type: boolean}
         processed_rows: {type: [integer, 'null']}
         processed_bytes: {type: [integer, 'null']}
+        elapsed_time_ms: {type: [integer, 'null']}
+        physical_input_bytes: {type: [integer, 'null']}
         cpu_ms: {type: [integer, 'null']}
     QueryHistory:
       type: object
@@ -1513,7 +1566,7 @@ components:
           uniqueItems: true
           default: []
           items: {type: string}
-        batch_size: {type: integer, minimum: 1, maximum: 5000}
+        batch_size: {type: integer, minimum: 1, maximum: 50000, description: Number of rows between progress checkpoints}
         fetch_size: {type: integer, minimum: 1, maximum: 5000}
       description: Destination relative to the dedicated ingestion namespace of the local RustFS bucket.
     JobMetrics:
@@ -1701,97 +1754,6 @@ components:
         trino_query_id: {type: [string, 'null']}
         row_count: {type: [integer, 'null']}
         error: {type: [string, 'null']}
-    BenchmarkRequest:
-      type: object
-      properties:
-        source_id: *id007
-        schema:
-          type: string
-        table:
-          type: string
-        scenarios:
-          type: array
-          items:
-            $ref: '#/components/schemas/JobRequest'
-          minItems: 2
-          maxItems: 12
-        repetitions:
-          type: integer
-          minimum: 3
-          maximum: 10
-          default: 3
-      required:
-      - source_id
-      - table
-      - scenarios
-      additionalProperties: false
-    Benchmark:
-      type: object
-      properties:
-        id: *id007
-        status:
-          type: string
-          enum:
-          - QUEUED
-          - RUNNING
-          - COMPLETED
-          - FAILED
-          - CANCEL_REQUESTED
-          - CANCELLED
-        created_at: *id011
-        error:
-          anyOf:
-          - $ref: '#/components/schemas/Problem'
-          - type: 'null'
-      required:
-      - id
-      - status
-      - created_at
-      additionalProperties: false
-    BenchmarkMeasure:
-      type: object
-      properties:
-        scenario_id: *id007
-        repetition:
-          type: integer
-          minimum: 1
-        rows: *id012
-        storage_bytes: *id012
-        extraction_ms: *id012
-        loading_ms: *id012
-        total_ms: *id012
-        query_ms:
-          type: object
-          additionalProperties: *id012
-        valid: *id010
-        notes:
-          type: string
-      required:
-      - scenario_id
-      - repetition
-      - rows
-      - storage_bytes
-      - extraction_ms
-      - loading_ms
-      - total_ms
-      - query_ms
-      - valid
-      additionalProperties: false
-    Summary:
-      type: object
-      properties:
-        sources: *id012
-        datasets: *id012
-        storage_bytes: *id012
-        jobs_running: *id012
-        jobs_failed: *id012
-      required:
-      - sources
-      - datasets
-      - storage_bytes
-      - jobs_running
-      - jobs_failed
-      additionalProperties: false
     SourcePage:
       type: object
       properties:
@@ -1904,27 +1866,6 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Query'
-        page:
-          type: integer
-          minimum: 0
-        size:
-          type: integer
-          minimum: 1
-          maximum: 100
-        total: *id012
-      required:
-      - items
-      - page
-      - size
-      - total
-      additionalProperties: false
-    BenchmarkPage:
-      type: object
-      properties:
-        items:
-          type: array
-          items:
-            $ref: '#/components/schemas/Benchmark'
         page:
           type: integer
           minimum: 0

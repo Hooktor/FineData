@@ -12,11 +12,15 @@ test('published dataset, objects, protected SQL results and history', async ({ p
   expect(dataset, 'Run the live P4 qualification first').toBeTruthy();
   await page.goto('/storage');
   await expect(page.getByRole('heading', { name: 'Storage', exact: true })).toBeVisible();
+  await page.getByRole('searchbox', {name: 'Rechercher'}).fill(dataset.name);
+  await page.getByRole('button', {name: 'Appliquer'}).click();
   await expect(page.getByRole('link', { name: dataset.name, exact: true })).toBeVisible();
   await page.screenshot({ path: resolve(evidence, '01-storage.png'), fullPage: true });
 
   await page.getByRole('link', { name: 'Data Catalog', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Data Catalog', exact: true })).toBeVisible();
+  await page.getByRole('searchbox', {name: 'Rechercher'}).fill(dataset.name);
+  await page.getByRole('button', {name: 'Appliquer'}).click();
   await expect(page.getByRole('link', { name: dataset.name, exact: true })).toBeVisible();
   await page.screenshot({ path: resolve(evidence, '02-catalogue.png'), fullPage: true });
 

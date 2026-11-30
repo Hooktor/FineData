@@ -1,7 +1,7 @@
 SET NOCOUNT ON;
-IF DB_ID(N'FineDataDemo') IS NULL CREATE DATABASE FineDataDemo;
+IF DB_ID(N'$(DemoDatabase)') IS NULL CREATE DATABASE [$(DemoDatabase)];
 GO
-USE FineDataDemo;
+USE [$(DemoDatabase)];
 SET NOCOUNT ON;
 SET XACT_ABORT ON;
 

@@ -1,0 +1,28 @@
+<section class="page benchmark-page">
+  <div class="page-heading">
+    <div><h1>Benchmarks</h1><p>Comparez les formats et les réglages sur les mêmes données.</p></div>
+    <a class="button primary" routerLink="/benchmarks/new">Nouveau benchmark</a>
+  </div>
+  @if (error()) { <p class="notice danger" role="alert">{{error()}} <button class="button compact" (click)="load(0)">Réessayer</button></p> }
+  <section class="surface">
+    <div class="toolbar"><h2>Historique des campagnes</h2>@if (data(); as list) { <span class="benchmark-meta">{{list.total}} campagne(s)</span> }</div>
+    @if (data(); as list) {
+      @if (list.items.length) {
+        <div class="table-scroll" role="region" aria-label="Campagnes de benchmark" tabindex="0">
+          <table>
+            <thead><tr><th scope="col">Campagne</th><th scope="col">Source et table</th><th scope="col">Statut</th><th scope="col">Configurations</th><th scope="col">Durée</th><th scope="col">Création</th></tr></thead>
+            <tbody>@for (item of list.items; track item.id) {
+              <tr><td><a class="benchmark-link" [routerLink]="['/benchmarks', item.id]">{{item.request.name}}</a></td><td>{{names()[item.request.table_id] || 'Chargement…'}}</td>
+                <td><span class="job-state" [attr.data-state]="item.state">{{states[item.state]}}</span></td>
+                <td>{{item.request.scenarios.length}}</td><td>{{elapsed(item)}}</td><td>{{item.created_at | date:'dd/MM/yyyy HH:mm'}}</td></tr>
+            }</tbody>
+          </table>
+        </div>
+        @if (list.total > list.size) {
+          <div class="toolbar benchmark-pagination"><button class="button compact" [disabled]="loading() || !list.page" (click)="load(list.page - 1)">Précédent</button>
+            <span>Page {{list.page + 1}}</span><button class="button compact" [disabled]="loading() || (list.page + 1) * list.size >= list.total" (click)="load(list.page + 1)">Suivant</button></div>
+        }
+      } @else { <div class="empty"><p>Aucune campagne enregistrée.</p></div> }
+    } @else if (loading()) { <div class="empty"><p role="status">Chargement des campagnes…</p></div> }
+  </section>
+</section>

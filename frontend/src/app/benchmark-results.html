@@ -1,0 +1,166 @@
+<section class="page benchmark-page">
+  <div class="page-heading"><div><a class="benchmark-back" routerLink="/benchmarks">← Benchmarks</a><h1>{{campaign()?.request?.name || 'Campagne de benchmark'}}</h1>
+    @if (campaign(); as current) { <p>{{current.request.scenarios.length}} configurations · {{current.request.repetitions}} répétitions mesurées · {{current.created_at | date:'dd/MM/yyyy HH:mm'}}</p> }</div>
+    @if (campaign(); as current) {
+      @if (current.state === 'DRAFT') { <button type="button" class="button primary" (click)="launch()" [disabled]="launching()">Lancer la campagne</button> }
+      @else if (runs().length) { <div class="benchmark-actions">
+        <a class="button" [href]="api.exportUrl(id, 'csv')">Exporter CSV</a>
+        <a class="button" [href]="api.exportUrl(id, 'json')">Exporter JSON</a>
+      </div> }
+    }
+  </div>
+  @if (error()) { <p class="notice danger" role="alert">{{error()}} <button class="button compact" (click)="refresh()">Réessayer</button></p> }
+  @if (campaign(); as current) {
+    <div class="benchmark-stack">
+      <section class="surface benchmark-panel">
+        <div class="benchmark-progress-title"><h2>Exécution</h2><span class="job-state" [attr.data-state]="current.state" role="status">{{states[current.state]}}</span></div>
+        <label class="benchmark-progress"> {{current.completed_runs}} / {{current.expected_runs}} exécutions validées
+          <progress [max]="current.expected_runs" [value]="current.completed_runs"></progress>
+        </label>
+        @if (isActive(current)) { <p class="benchmark-meta">Les exécutions sont séquentielles. Les résultats disponibles s’affichent au fur et à mesure.</p> }
+        @if (current.error) { <p class="notice danger" role="alert">{{current.error}}</p> }
+      </section>
+
+      @if (comparison(); as data) {
+        <section class="surface benchmark-panel">
+          <div class="benchmark-progress-title"><h2>Comparaison des performances</h2>
+            @if (data.pairs.length) { <button type="button" class="button compact" (click)="jumpTo('benchmark-pairs')">Voir les écarts contrôlés</button> }
+          </div>
+          <p>Médianes des répétitions mesurées. Les tours d’échauffement figurent dans les mesures brutes.</p>
+          <div class="benchmark-actions">
+            @for (selection of chartOptions; track selection) { <button class="button compact" type="button"
+              [class.primary]="selection === chart()" [attr.aria-pressed]="selection === chart()" (click)="chart.set(selection)">{{chartLabels[selection]}}</button> }
+          </div>
+          @if (chart() === 'query') {
+            <div class="benchmark-actions benchmark-query-select">
+              <label>Requête<select aria-label="Requête" [ngModel]="query()" (ngModelChange)="query.set($event)">
+                @for (key of current.request.queries; track key) { <option [value]="key">{{referenceLabels[key]}}</option> }
+              </select></label>
+              <label>Chronomètre<select aria-label="Chronomètre" [ngModel]="timing()" (ngModelChange)="timing.set($event)">
+                <option value="duration_ms">Réponse côté client JDBC</option><option value="elapsed_time_ms">Temps Trino</option>
+              </select></label>
+              <label>Lecture SQL<select aria-label="Lecture SQL" [ngModel]="sqlMode()" (ngModelChange)="sqlMode.set($event)">
+                <option value="PARQUET_NATIVE">Parquet natif</option><option value="PARQUET_DERIVED_FROM_CSV">CSV → Parquet dérivé</option>
+              </select></label>
+            </div>
+          }
+          @if (measured().length) {
+            <p class="benchmark-meta">Sélectionnez une barre pour filtrer les mesures individuelles.</p>
+            <ul class="benchmark-chart" [attr.aria-label]="chartLabels[chart()] + ' par configuration'">
+              @for (item of measured(); track item.scenario_index) {
+                <li><button type="button" class="benchmark-chart-row" [attr.aria-pressed]="scenario() === item.scenario_index" (click)="showScenario(scenario() === item.scenario_index ? null : item.scenario_index)">
+                  <span class="benchmark-chart-label"><strong>{{item.configuration.label}}</strong><small>{{item.completed_samples}} mesure(s) @if (leader(item)) { · Meilleure médiane } @if (scenario() === item.scenario_index) { · Sélectionnée }</small></span>
+                  <span class="benchmark-chart-track" aria-hidden="true"><span [style.width.%]="100 * item.metrics[chartKey()]!.median / max()" [class.derived]="item.configuration.format === 'CSV'"></span></span>
+                  <span class="benchmark-chart-value">{{display(item, chartKey())}}</span>
+                </button></li>
+              }
+            </ul>
+            @if (selectedInChart()) {
+              <div class="benchmark-selection">
+                <button type="button" class="button compact" (click)="jumpTo('benchmark-individual')">Voir les mesures filtrées</button>
+              </div>
+            }
+            <details class="benchmark-pair">
+              <summary>Distribution des mesures</summary>
+              <div class="table-scroll" role="region" tabindex="0" aria-label="Distribution des mesures"><table>
+                <thead><tr><th scope="col">Configuration</th><th scope="col">Mesures</th><th scope="col">Minimum</th><th scope="col">Moyenne</th><th scope="col">Médiane</th><th scope="col">Maximum</th></tr></thead>
+                <tbody>@for (item of measured(); track item.scenario_index) {
+                  @if (item.metrics[chartKey()]; as stat) {
+                    <tr><th scope="row">{{item.configuration.label}}</th><td>{{stat.n}}</td>
+                      <td>{{format(chartKey(), stat.min)}}</td><td>{{format(chartKey(), stat.mean)}}</td>
+                      <td>{{format(chartKey(), stat.median)}}</td><td>{{format(chartKey(), stat.max)}}</td></tr>
+                  }
+                }</tbody>
+              </table></div>
+            </details>
+          } @else { <div class="empty"><p>Aucune mesure disponible pour cette sélection.</p></div> }
+        </section>
+
+        <section class="surface">
+          <div class="toolbar"><h2>Comparaison des formats</h2></div>
+          <p class="benchmark-scroll-hint" id="benchmark-format-scroll">Faites défiler le tableau pour afficher les autres mesures.</p>
+          <div class="table-scroll" tabindex="0" role="region" aria-label="Formats et stockage"><table class="benchmark-format-table">
+            <thead><tr><th scope="col">Configuration</th><th scope="col">Lecture SQL</th><th scope="col">Original</th>
+              <th scope="col">Dérivé</th><th scope="col">Total</th><th scope="col">Conversion</th><th scope="col">Publication hors dérivation</th>
+              <th scope="col">Fichiers</th><th scope="col">Partitions</th><th scope="col">Batch</th></tr></thead>
+            <tbody>@for (item of data.scenarios; track item.scenario_index) {
+              <tr><th scope="row">{{item.configuration.label}}</th>
+                <td><span class="benchmark-mode" [class.derived]="item.configuration.format === 'CSV'">{{modes(item.sql_mode)}}</span>
+                  @if (item.configuration.format === 'CSV') { <small class="benchmark-meta benchmark-block">SQL CSV natif indisponible</small> }</td>
+                <td>{{display(item, 'storage.original_bytes')}}</td><td>{{display(item, 'storage.derived_bytes')}}</td>
+                <td>{{display(item, 'storage.total_bytes')}}</td><td>{{display(item, 'publication.conversion_us')}}</td>
+                <td>{{display(item, 'publication.publication_us')}}</td><td>{{display(item, 'storage.files')}}</td>
+                <td>{{display(item, 'storage.partitions')}}</td><td>{{magnitude(item.configuration.batch_size, 0)}}</td></tr>
+            }</tbody>
+          </table></div>
+
+          <p class="benchmark-table-note">Le lecteur CSV natif de Trino ne préserve pas toutes les valeurs FineData, notamment les NULL et les retours à la ligne. Le CSV original sert aux mesures de stockage et d’ingestion. Le SQL exécute la lecture du Parquet typé dérivé.</p>
+        </section>
+
+        <section class="surface benchmark-panel" id="benchmark-pairs" tabindex="-1" aria-labelledby="benchmark-pair-title">
+          <h2 id="benchmark-pair-title">Écarts à paramètres contrôlés</h2>
+          @if (data.pairs.length) {
+            @for (pair of data.pairs; track pair.reference_index + '-' + pair.candidate_index) {
+              <details class="benchmark-pair">
+                <summary><strong>{{factors[pair.factor]}}</strong><span>{{data.scenarios[pair.reference_index].configuration.label}} → {{data.scenarios[pair.candidate_index].configuration.label}}</span></summary>
+                @if (!pair.sql_comparable) { <p class="benchmark-meta">Comparaison SQL indisponible entre ces modes physiques.</p> }
+                <dl class="benchmark-deltas">
+                  @for (key of pairMetrics(pair.factor); track key) {
+                    @if (pair.metrics[key]; as delta) {
+                      <div><dt>{{labelFor(key)}}</dt><dd>{{format(key, delta.reference_median)}} → {{format(key, delta.candidate_median)}}
+                        @if (delta.reduction_percent !== null) { <small>({{magnitude(-delta.reduction_percent, 1)}} %)</small> }
+                        @if (pair.factor === 'CODEC' && key === 'storage.original_bytes' && delta.candidate_median > 0) {
+                          <small>Ratio {{magnitude(delta.reference_median / delta.candidate_median, 2)}}×</small>
+                        }</dd></div>
+                    }
+                  }
+                </dl>
+              </details>
+            }
+          } @else { <p class="benchmark-meta">Les écarts apparaissent après les répétitions complètes d’une paire qui varie sur un seul paramètre.</p> }
+        </section>
+      }
+      <section class="surface" id="benchmark-individual" tabindex="-1" aria-labelledby="benchmark-individual-title">
+        <div class="toolbar"><h2 id="benchmark-individual-title">Mesures individuelles</h2>
+          <label class="benchmark-inline">Configuration<select aria-label="Filtrer les exécutions par configuration" [ngModel]="scenario()" (ngModelChange)="showScenario($event)">
+            <option [ngValue]="null">Toutes</option>
+            @for (item of current.request.scenarios; track $index) { <option [ngValue]="$index">{{item.label}}</option> }
+          </select></label>
+        </div>
+        @if (raw().length) {
+          <div class="table-scroll" role="region" tabindex="0" aria-label="Exécutions mesurées"><table>
+            <thead><tr><th scope="col">Exécution</th><th scope="col">Configuration</th><th scope="col">Tour</th><th scope="col">Statut</th><th scope="col">Lignes</th><th scope="col">Ingestion</th><th scope="col">Job</th></tr></thead>
+            <tbody>@for (run of raw(); track run.ordinal) {
+              <tr><td><button type="button" class="button compact" [attr.aria-pressed]="selectedRaw() === run.ordinal" (click)="selectedRaw.set(selectedRaw() === run.ordinal ? null : run.ordinal)">#{{run.ordinal}}</button></td>
+                <td>{{current.request.scenarios[run.scenario_index].label}}</td><td>{{run.warmup ? 'Échauffement' : 'Mesure'}} {{run.repetition}}</td>
+                <td><span class="job-state" [attr.data-state]="run.state">{{states[run.state]}}</span></td><td>{{run.result?.integrity?.rows ?? '—'}}</td>
+                <td>{{run.result?.ingestion ? duration(run.result!.ingestion!.metrics['duration_ms']) : '—'}}</td>
+                <td>@if (run.job_id) { <a class="benchmark-link" [routerLink]="['/storage/jobs', run.job_id]">Consulter le job</a> } @else { — }</td></tr>
+            }</tbody>
+          </table></div>
+        } @else { <div class="empty"><p>Aucune exécution pour cette sélection.</p></div> }
+        @if (selected(); as run) {
+          <div class="benchmark-panel benchmark-raw">
+            <h3>Détail de l’exécution #{{run.ordinal}}</h3>
+            @if (run.error) { <p class="notice danger">{{run.error}}</p> }
+            @if (run.result?.integrity; as integrity) {
+              <p>Chemin lu par Trino</p><code class="benchmark-path">{{integrity.trino_path}}</code>
+              @if (integrity.mask_violations !== undefined) { <p>{{integrity.mask_violations}} violation(s) de masquage.</p> }
+            }
+            @if (run.result?.queries; as queries) {
+              @for (key of current.request.queries; track key) {
+                @if (queries[key]; as observed) {
+                  <details class="benchmark-pair"><summary><strong>{{referenceLabels[key]}}</strong>
+                    <span>Client {{observed.execution.duration_ms === null ? '—' : duration(observed.execution.duration_ms)}} · {{observed.result.rows.length}} ligne(s) retournée(s)</span></summary>
+                    <code class="benchmark-path">{{observed.execution.sql}}</code>
+                    <p>Trino {{observed.result.elapsed_time_ms === null ? '—' : duration(observed.result.elapsed_time_ms)}} · Lecture physique {{observed.result.physical_input_bytes === null ? '—' : bytes(observed.result.physical_input_bytes)}}</p>
+                  </details>
+                }
+              }
+            }
+          </div>
+        }
+      </section>
+    </div>
+  } @else if (!error()) { <p role="status">Chargement de la campagne…</p> }
+</section>
