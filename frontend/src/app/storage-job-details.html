@@ -1,0 +1,53 @@
+<section class="page">
+  <a class="back" routerLink="/storage/jobs"><fd-icon name="arrow"/> Storage Jobs</a>
+  @if(error()){<p class="notice danger" role="alert">{{error()}} <button class="button compact" (click)="load()">Réessayer</button></p>}
+  @if(job(); as item){
+    <div class="page-heading"><div><h1>{{item.request.destination}}</h1>
+      <p class="technical">{{item.schema && item.table ? item.schema + '.' + item.table + ' · ' : ''}}{{item.id}}</p>
+    </div><span class="job-state" [attr.data-state]="item.status" role="status">{{labels[item.status]}}</span></div>
+    @if(item.error){<p class="notice danger" role="alert">{{item.error}}</p>}
+    <section class="surface ingestion-panel" aria-labelledby="job-execution-title">
+      <div class="job-section-heading"><h2 id="job-execution-title">Exécution</h2><span aria-live="polite">{{stageLabels[item.stage]}}</span></div>
+      <dl class="ingestion-facts">
+        <div><dt>Début</dt><dd>{{(item.started_at | date:'dd/MM/yyyy HH:mm:ss') || 'En attente'}}</dd></div>
+        <div><dt>Fin</dt><dd>{{(item.finished_at | date:'dd/MM/yyyy HH:mm:ss') || '—'}}</dd></div>
+        <div><dt>Durée totale</dt><dd>{{item.metrics.duration_ms | number}} ms</dd></div>
+        <div><dt>Lignes lues / écrites</dt><dd>{{item.metrics.rows_read | number}} / {{item.metrics.rows_written | number}}</dd></div>
+        <div><dt>Fichiers / partitions</dt><dd>{{item.metrics.files | number}} / {{item.metrics.partitions | number}}</dd></div>
+        <div><dt>Taille réelle</dt><dd>{{item.metrics.bytes | number}} octets</dd></div>
+        <div><dt>Colonnes exportées / protégées</dt><dd>{{item.metrics.columns_exported}} / {{item.metrics.columns_protected}}</dd></div>
+        <div><dt>Débit mesuré</dt><dd>{{item.metrics.rows_per_second | number:'1.0-1'}} lignes/s</dd></div>
+      </dl>
+      <h3>Durées cumulées par opération</h3>
+      <dl class="ingestion-facts compact-facts">
+        <div><dt>Extraction</dt><dd>{{item.metrics.extraction_ms | number}} ms</dd></div>
+        <div><dt>Transformation</dt><dd>{{item.metrics.transformation_ms | number}} ms</dd></div>
+        <div><dt>Écriture</dt><dd>{{item.metrics.writing_ms | number}} ms</dd></div>
+        <div><dt>Transfert et vérification</dt><dd>{{item.metrics.upload_ms | number}} ms</dd></div>
+      </dl>
+    </section>
+    <section class="surface ingestion-panel job-panel" aria-labelledby="job-config-title">
+      <h2 id="job-config-title">Configuration utilisée</h2>
+      <dl class="ingestion-facts">
+        <div><dt>Format</dt><dd>{{item.request.format}} · {{item.request.compression}}</dd></div>
+        <div><dt>Partitions</dt><dd>{{item.request.partition_by.join(', ') || 'Aucune'}}</dd></div>
+        <div><dt>Lot / fetch JDBC</dt><dd>{{item.request.batch_size}} / {{item.request.fetch_size}}</dd></div>
+      </dl>
+      <dl class="job-policies">@for(selection of item.request.columns; track selection.name){
+        <div><dt>{{selection.name}}</dt><dd>{{policyLabels[selection.policy]}}</dd></div>
+      } @empty{<div><dt>Protection</dt><dd>Aucune colonne</dd></div>}</dl>
+    </section>
+    @if(result();as data){
+      <section class="surface ingestion-panel job-panel" aria-labelledby="job-result-title">
+        <h2 id="job-result-title">Résultat vérifié</h2>
+        <p class="technical ingestion-path">{{data.manifest_uri}}</p>
+        <ul class="job-checks">@for(check of data.checks;track check.name){<li>{{check.message}}</li>}</ul>
+        <div class="table-scroll" role="region" aria-label="Fichiers vérifiés" tabindex="0">
+          <table><thead><tr><th>Fichier</th><th>Lignes</th><th>Octets</th><th>SHA-256</th></tr></thead>
+          <tbody>@for(file of data.files;track file.key){<tr><td class="technical">{{file.key.split('/data/')[1]}}</td><td>{{file.rows | number}}</td>
+            <td>{{file.bytes | number}}</td><td class="technical">{{file.sha256}}</td></tr>}</tbody></table>
+        </div>
+      </section>
+    }
+  } @else if(!error()){<div class="surface empty" role="status"><span class="spinner"></span><p>Chargement du job…</p></div>}
+</section>

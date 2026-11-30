@@ -1,3 +1,5 @@
+# Configuration P2 historique pour la migration et le retour arrière.
+# Exécuter les images P2 déjà construites lors d’un retour arrière.
 services:
   app-db:
     profiles: [app, demo]

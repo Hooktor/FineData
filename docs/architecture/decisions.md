@@ -4,16 +4,20 @@
 |---|---|---|
 | ADR-01 | Angular + Impeccable ; Spring Boot Java 21 / Maven | Retenu |
 | ADR-02 | Installation Docker Compose locale, pas de CD/cloud/K8s | Retenu |
-| ADR-03 | JDBC / Spring Batch et monolithe modulaire, concurrence bornée | Proposition de référence |
+| ADR-03 | JDBC / Spring Batch et monolithe modulaire, concurrence bornée | Livré en P3 pour SQL Server et une instance d’API |
 | ADR-04 | RustFS via AWS SDK Java v2, S3 générique | Qualifié en P1 pour les opérations testées |
 | ADR-05 | Hive Metastore + Trino, PostgreSQL technique | Qualifié en P1 pour le catalogue et sa restauration |
-| ADR-06 | Parquet direct typé, versions immuables et contrôles intégrité | Proposition de référence |
+| ADR-06 | Parquet direct typé, versions immuables et contrôles intégrité | Qualifié en P3 sur les données de démonstration |
 | ADR-07 | Kafka Connect/Debezium et Iceberg en extension | Proposition de référence |
 | ADR-08 | API versionnée /api/v1, OpenAPI first | Contrat initial à valider |
 | ADR-09 | DuckDB Appender en benchmark alternatif uniquement | Option |
 | ADR-10 | Versions Spring Boot, Angular, Node, images Docker | Images P1 épinglées après essais. Versions applicatives à qualifier en P2 |
 | ADR-11 | Hive Metastore résout localement les emplacements externes par S3A, Trino utilise son client S3 natif | Retenu pour P1 |
 | ADR-12 | Socle P2 Java 21, Spring Boot 4.2.0, Spring Modulith 2.2.0, springdoc 3.2.1 et Angular 22.3.0 | Compilé et vérifié en local |
+| ADR-13 | PostgreSQL partagé entre les bases FineData et Hive, avec rôles dédiés | Migration et redémarrage qualifiés en P3 |
+| ADR-14 | Publication des ingestions après contrôles S3 et succès Batch | Qualifié en P3. Catalogue des datasets prévu en P4 |
+
+P3 conserve les volumes PostgreSQL et RustFS de P1. Un dump transactionnel transfère les données applicatives P2 avec leur clé de chiffrement existante. Spring Batch 6.1.0 conserve ses exécutions dans PostgreSQL. L’API publie un résultat uniquement après vérification des tailles et empreintes et après succès de Spring Batch. Les fichiers d’une exécution occupent un préfixe unique et sont associés à un manifeste. La lecture analytique du catalogue P1 a été vérifiée après la migration. Les profils, les limites et les preuves sont décrits dans les [guides P3](../infrastructure/p3-local.md) et le [rapport de qualification](../infrastructure/p3-qualification.md).
 
 P2 utilise le contrat OpenAPI du dépôt, exposé dans Swagger UI avec les routes cibles des phases ultérieures indiquées dans sa description. Les modules Spring séparent connecteurs, gestion des sources et HTTP. Le pilote JDBC Microsoft 13.4.0 utilise des paramètres structurés et une liste d’hôtes et ports autorisés. Le diagnostic associe une preuve en mémoire valable dix minutes aux paramètres exacts du test. Les mots de passe persistés sont chiffrés par AES-GCM avec une clé externe. Le Compose P2 conserve un volume PostgreSQL indépendant du catalogue P1 et fournit un profil SQL Server Developer. Les versions Angular ont été alignées sur les paquets stables disponibles dans le registre npm.
 

@@ -520,6 +520,7 @@ paths:
         schema:
           type: string
           maxLength: 128
+          pattern: '^[A-Za-z0-9._:-]{1,128}$'
       requestBody:
         required: true
         content:
@@ -547,6 +548,18 @@ paths:
       parameters:
       - *id008
       - *id009
+      - name: q
+        in: query
+        schema: {type: string, maxLength: 128}
+      - name: status
+        in: query
+        schema: {type: string, enum: [PENDING, RUNNING, COMPLETED, FAILED]}
+      - name: source_id
+        in: query
+        schema: *id007
+      - name: format
+        in: query
+        schema: {type: string, enum: [PARQUET, CSV]}
   /storage/jobs/{id}:
     get:
       tags:
@@ -596,61 +609,31 @@ paths:
         in: path
         required: true
         schema: *id007
-  /storage/jobs/{id}/cancel:
+  /storage/preview:
     post:
-      tags:
-      - Jobs
-      summary: Request cancellation
-      operationId: postStorageJobsIdCancel
+      tags: [Jobs]
+      summary: Read a bounded preview after applying column protection
+      operationId: postStoragePreview
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/JobRequest'}
       responses:
-        '202':
-          description: Accepted
+        '200':
+          description: Up to 10 protected rows
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Job'
+                type: object
+                required: [columns, rows]
+                properties:
+                  columns: {type: array, items: {type: string}}
+                  rows: {type: array, items: {type: array, items: {type: [string, 'null']}}}
         '400': *id001
         '404': *id002
-        '409': *id003
         '422': *id004
-        '429': *id005
         '503': *id006
-      parameters:
-      - name: id
-        in: path
-        required: true
-        schema: *id007
-  /storage/jobs/{id}/retry:
-    post:
-      tags:
-      - Jobs
-      summary: Start a new attempt (bonus)
-      operationId: postStorageJobsIdRetry
-      responses:
-        '202':
-          description: Accepted
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Job'
-          headers:
-            Location:
-              description: URI of job
-              schema:
-                type: string
-                format: uri-reference
-        '400': *id001
-        '404': *id002
-        '409': *id003
-        '422': *id004
-        '429': *id005
-        '503': *id006
-      description: 'Extension: only when safe; new run identity and idempotency. May return 503 until implemented.'
-      parameters:
-      - name: id
-        in: path
-        required: true
-        schema: *id007
   /storage/datasets:
     get:
       tags:
@@ -1448,118 +1431,65 @@ components:
       additionalProperties: false
     JobRequest:
       type: object
+      required: [source_id, table_id, columns, destination, format, compression, batch_size, fetch_size]
+      additionalProperties: false
       properties:
         source_id: *id007
-        schema:
-          type: string
-        table:
-          type: string
-          minLength: 1
-          maxLength: 256
+        table_id: {type: string, pattern: '^[a-f0-9]{64}$'}
         columns:
           type: array
-          items:
-            type: string
           minItems: 1
-          uniqueItems: true
-        format:
-          type: string
-          enum:
-          - parquet
-          - csv
-        compression:
-          type: string
-          enum:
-          - none
-          - snappy
-          - zstd
-          - gzip
-          default: none
+          maxItems: 128
+          items:
+            type: object
+            required: [name, policy]
+            additionalProperties: false
+            properties:
+              name: {type: string, minLength: 1, maxLength: 128}
+              policy: {type: string, enum: [NONE, FULL_MASK, PARTIAL_MASK, HASH, NULLIFY, EXCLUDE]}
+        destination: {type: string, pattern: '^[a-z][a-z0-9_-]{0,62}$'}
+        format: {type: string, enum: [PARQUET, CSV]}
+        compression: {type: string, enum: [UNCOMPRESSED, SNAPPY, ZSTD, GZIP]}
         partition_by:
           type: array
-          items:
-            type: string
+          maxItems: 4
           uniqueItems: true
-          maxItems: 8
           default: []
-        partition_transforms:
-          type: object
-          additionalProperties:
-            type: string
-            enum:
-            - identity
-            - year
-            - month
-            - day
-        batch_size:
-          type: integer
-          minimum: 1
-          maximum: 100000
-          default: 50000
-        target_file_size_mib:
-          type: integer
-          minimum: 16
-          maximum: 1024
-          default: 128
-        mode:
-          type: string
-          enum:
-          - full
-          default: full
-      required:
-      - source_id
-      - table
-      - format
-      additionalProperties: false
-      description: MVP full load. Schema optional only when table resolution is unambiguous. Validate format/compression/partition
-        combinations on server; transforms explicit.
-    Job:
+          items: {type: string}
+        batch_size: {type: integer, minimum: 1, maximum: 5000}
+        fetch_size: {type: integer, minimum: 1, maximum: 5000}
+      description: Destination relative to the dedicated ingestion namespace of the local RustFS bucket.
+    JobMetrics:
       type: object
       properties:
+        rows_read: *id012
+        rows_written: *id012
+        files: *id012
+        partitions: *id012
+        bytes: *id012
+        columns_exported: *id012
+        columns_protected: *id012
+        extraction_ms: *id012
+        transformation_ms: *id012
+        writing_ms: *id012
+        upload_ms: *id012
+        duration_ms: *id012
+        rows_per_second: {type: number, minimum: 0}
+    Job:
+      type: object
+      required: [id, status, request, created_at, metrics]
+      properties:
         id: *id007
-        run_id: *id007
-        status:
-          type: string
-          enum:
-          - QUEUED
-          - RUNNING
-          - VALIDATING
-          - PUBLISHING
-          - COMPLETED
-          - FAILED
-          - CANCEL_REQUESTED
-          - CANCELLED
-        request:
-          $ref: '#/components/schemas/JobRequest'
-        rows_processed: *id012
-        rows_total:
-          anyOf:
-          - *id012
-          - type: 'null'
-        bytes_written: *id012
+        status: {type: string, enum: [PENDING, RUNNING, COMPLETED, FAILED]}
+        stage: {type: string, enum: [PENDING, EXTRACTING, VALIDATING, COMPLETED, FAILED]}
+        request: {$ref: '#/components/schemas/JobRequest'}
+        schema: {type: string}
+        table: {type: string}
         created_at: *id011
-        started_at:
-          anyOf:
-          - *id011
-          - type: 'null'
-        finished_at:
-          anyOf:
-          - *id011
-          - type: 'null'
-        error:
-          anyOf:
-          - $ref: '#/components/schemas/Problem'
-          - type: 'null'
-      required:
-      - id
-      - run_id
-      - status
-      - request
-      - rows_processed
-      - rows_total
-      - bytes_written
-      - created_at
-      additionalProperties: false
+        started_at: {type: [string, 'null'], format: date-time}
+        finished_at: {type: [string, 'null'], format: date-time}
+        metrics: {$ref: '#/components/schemas/JobMetrics'}
+        error: {type: [string, 'null']}
     IntegrityCheck:
       type: object
       properties:
@@ -1584,45 +1514,40 @@ components:
       additionalProperties: false
     JobResult:
       type: object
+      required: [job_id, manifest_uri, data_uri, schema, table, request, metrics, fields, files, checks]
       properties:
         job_id: *id007
-        run_id: *id007
-        dataset_id: *id007
-        version_id: *id007
-        rows_extracted: *id012
-        rows_validated: *id012
-        files_created: *id012
-        storage_bytes: *id012
-        extraction_duration_ms: *id012
-        conversion_duration_ms: *id012
-        upload_duration_ms: *id012
-        catalog_duration_ms: *id012
-        loading_duration_ms: *id012
-        total_duration_ms: *id012
-        catalog_table:
-          type: string
-        manifest_uri:
-          type: string
-        checks:
+        manifest_uri: {type: string}
+        data_uri: {type: string}
+        schema: {type: string}
+        table: {type: string}
+        request: {$ref: '#/components/schemas/JobRequest'}
+        metrics: {$ref: '#/components/schemas/JobMetrics'}
+        fields:
           type: array
           items:
-            $ref: '#/components/schemas/IntegrityCheck'
-      required:
-      - job_id
-      - run_id
-      - dataset_id
-      - version_id
-      - rows_extracted
-      - rows_validated
-      - files_created
-      - storage_bytes
-      - extraction_duration_ms
-      - loading_duration_ms
-      - total_duration_ms
-      - catalog_table
-      - manifest_uri
-      - checks
-      additionalProperties: false
+            type: object
+            properties:
+              source_name: {type: string}
+              name: {type: string}
+              type: {type: string}
+              precision: {type: [integer, 'null']}
+              scale: {type: [integer, 'null']}
+              nullable: {type: boolean}
+              policy: {type: string}
+              partition: {type: boolean}
+        checks:
+          type: array
+          items: {$ref: '#/components/schemas/IntegrityCheck'}
+        files:
+          type: array
+          items:
+            type: object
+            properties:
+              key: {type: string}
+              sha256: {type: string}
+              bytes: *id012
+              rows: *id012
     Dataset:
       type: object
       properties:

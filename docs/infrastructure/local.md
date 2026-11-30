@@ -1,6 +1,6 @@
-# Installation locale — phase P1
+# Installation de l’infrastructure P1
 
-La phase P1 met à disposition PostgreSQL, Hive Metastore, RustFS et Trino. Hive persiste son catalogue dans PostgreSQL et Trino lit les objets dans RustFS. Le backend et le frontend arrivent en P2, la source de démonstration SQL Server en P3. Les résultats de qualification et les plateformes vérifiées sont consignés dans le [rapport P1](p1-qualification.md).
+Le [guide P3](p3-local.md) décrit la plateforme unifiée. Les commandes ci-dessous ciblent les services analytiques qualifiés en P1. Hive persiste son catalogue dans PostgreSQL et Trino lit les objets dans RustFS. Les résultats figurent dans le [rapport P1](p1-qualification.md).
 
 ## Démarrer
 
@@ -30,7 +30,7 @@ Sur un shell POSIX, `umask 077` et `openssl rand -hex 32` permettent de prépare
 
 ```sh
 docker compose -p finedata-p1 config --quiet
-docker compose -p finedata-p1 up -d --build --wait --wait-timeout 300
+docker compose -p finedata-p1 up -d --build --wait --wait-timeout 300 trino
 docker compose -p finedata-p1 ps -a
 docker compose -p finedata-p1 --profile qualification build qualification
 docker compose -p finedata-p1 run --rm --no-deps qualification smoke p1_run1
@@ -44,7 +44,7 @@ Attribuer un identifiant différent à chaque nouvel essai `smoke`. Utiliser `ve
 Recréer les conteneurs en conservant les volumes, puis vérifier une fixture déjà publiée.
 
 ```sh
-docker compose -p finedata-p1 up -d --force-recreate --wait --wait-timeout 300
+docker compose -p finedata-p1 up -d --force-recreate --wait --wait-timeout 300 trino
 docker compose -p finedata-p1 run --rm --no-deps qualification verify p1_run1
 ```
 
@@ -64,7 +64,7 @@ docker compose -p finedata-p1-restore up -d --wait --wait-timeout 120 postgres
 docker compose -p finedata-p1-restore run --rm --no-deps postgres-init
 docker compose -p finedata-p1-restore cp local-data/p1-backup/p1_snapshot/catalog.dump postgres:/tmp/p1_snapshot.dump
 docker compose -p finedata-p1-restore exec -T postgres pg_restore -U postgres --role=hive_metastore --no-owner --exit-on-error -d hive_metastore /tmp/p1_snapshot.dump
-docker compose -p finedata-p1-restore up -d --wait --wait-timeout 300
+docker compose -p finedata-p1-restore up -d --wait --wait-timeout 300 trino
 docker compose -p finedata-p1-restore run --rm --no-deps qualification restore p1_snapshot
 docker compose -p finedata-p1-restore run --rm --no-deps qualification verify p1_run1
 docker compose -p finedata-p1-restore run --rm --no-deps qualification verify p1_run2

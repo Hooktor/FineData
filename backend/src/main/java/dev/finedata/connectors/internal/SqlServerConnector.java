@@ -25,6 +25,7 @@ class SqlServerConnector implements Connector {
         source.setLoginTimeout(config.timeoutSeconds());
         source.setSocketTimeout(config.timeoutSeconds() * 1000);
         source.setConnectRetryCount(0);
+        source.setResponseBuffering("adaptive");
         source.setApplicationName("FineData");
         return source.getConnection();
     }

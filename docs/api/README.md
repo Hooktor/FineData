@@ -1,6 +1,8 @@
-# Contrat API initial (à valider)
+# Contrat API
 
-`openapi.yaml` définit les routes initiales, pas des endpoints déjà opérationnels. Le préfixe /api/v1 est proposé ; les cinq routes obligatoires sont conservées fonctionnellement. Swagger UI et génération client Angular à configurer après initialisation. HTTP 202 + Location pour opérations asynchrones, 409 pour résultat non disponible, erreur RFC 9457. Identifiants opaques, pagination page=0/size=25, timestamps UTC ISO 8601 ; valeurs monétaires et grands entiers de résultats SQL en chaînes si nécessaire pour précision. Tous les états proviennent de vraies opérations. Pas de secrets dans réponses. Une API locale n'est pas prévue pour exposition publique.
+Les routes de gestion des sources et de l’exploration sont livrées en P2. P3 livre `POST /storage/jobs`, `GET /storage/jobs`, `GET /storage/jobs/{id}`, `GET /storage/jobs/{id}/result` et `POST /storage/preview`, sous `/api/v1`. Les routes des modules ultérieurs restent des contrats cibles. La [qualification P3](../infrastructure/p3-qualification.md) indique les scénarios vérifiés.
+
+Swagger UI sert `openapi.yaml` et le client Angular utilise des types alignés sur le contrat. Les opérations asynchrones utilisent HTTP 202 et `Location`. Un résultat indisponible retourne 409 au format RFC 9457. Les identifiants sont opaques, la pagination par défaut utilise `page=0&size=25` et les timestamps suivent ISO 8601 en UTC. Les API servent l’application locale sur loopback.
 
 Les tests de connexion sont des ressources temporaires : aucun enregistrement avant validation, TTL et comparaison d'empreinte de configuration (pas de secret en clair dans les métadonnées), annulation effective. Source status reflète le dernier test et non disponibilité temps réel. Le POST sources requiert un test réussi correspondant aux paramètres ; si les paramètres changent, nouveau test. Les tests de connexion et jobs lourds sont asynchrones. Pagination et limites serveur obligatoires ; polling raisonnable, SSE optionnel.
 
