@@ -636,117 +636,173 @@ paths:
         '503': *id006
   /storage/datasets:
     get:
-      tags:
-      - Storage
-      summary: List active datasets
-      operationId: getStorageDatasets
+      summary: List datasets
+      parameters:
+      - name: q
+        in: query
+        schema: {type: string, maxLength: 512}
+      - name: format
+        in: query
+        schema: {type: string, enum: [PARQUET, CSV]}
+      - name: page
+        in: query
+        schema: {type: integer, minimum: 0, default: 0}
+      - name: size
+        in: query
+        schema: {type: integer, minimum: 1, maximum: 100, default: 25}
+      - name: published
+        in: query
+        schema: {type: boolean, default: true}
       responses:
         '200':
           description: OK
           content:
             application/json:
-              schema:
-                $ref: '#/components/schemas/DatasetPage'
+              schema: {$ref: '#/components/schemas/Listing'}
         '400': *id001
         '404': *id002
         '409': *id003
         '422': *id004
         '429': *id005
         '503': *id006
-      parameters:
-      - *id008
-      - *id009
   /storage/datasets/{id}:
     get:
-      tags:
-      - Storage
-      summary: Get active dataset metadata
-      operationId: getStorageDatasetsId
+      summary: Dataset metadata and immutable ingestion snapshot
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
       responses:
         '200':
           description: OK
           content:
             application/json:
-              schema:
-                $ref: '#/components/schemas/Dataset'
+              schema: {$ref: '#/components/schemas/Dataset'}
         '400': *id001
         '404': *id002
         '409': *id003
         '422': *id004
         '429': *id005
         '503': *id006
+  /storage/datasets/{id}/schema:
+    get:
+      summary: Output schema and masking policies
       parameters:
       - name: id
         in: path
         required: true
-        schema: *id007
+        schema: {type: string, format: uuid}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CatalogFields'}
+        '400': *id001
+        '404': *id002
+        '409': *id003
+        '422': *id004
+        '429': *id005
+        '503': *id006
   /storage/datasets/{id}/files:
     get:
-      tags:
-      - Storage
-      summary: List files for active version
-      operationId: getStorageDatasetsIdFiles
+      summary: List verified objects in a dataset prefix
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+      - name: prefix
+        in: query
+        schema: {type: string, maxLength: 512}
+      - name: page
+        in: query
+        schema: {type: integer, minimum: 0, default: 0}
+      - name: size
+        in: query
+        schema: {type: integer, minimum: 1, maximum: 100, default: 25}
       responses:
         '200':
           description: OK
           content:
             application/json:
-              schema:
-                $ref: '#/components/schemas/FilePage'
+              schema: {$ref: '#/components/schemas/CatalogFiles'}
         '400': *id001
         '404': *id002
         '409': *id003
         '422': *id004
         '429': *id005
         '503': *id006
+  /storage/datasets/{id}/partitions:
+    get:
+      summary: List published partition paths
       parameters:
       - name: id
         in: path
         required: true
-        schema: *id007
-      - *id008
-      - *id009
+        schema: {type: string, format: uuid}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CatalogPartitions'}
+        '400': *id001
+        '404': *id002
+        '409': *id003
+        '422': *id004
+        '429': *id005
+        '503': *id006
   /storage/datasets/{id}/integrity:
     get:
-      tags:
-      - Storage
-      summary: Get latest active version integrity checks
-      operationId: getStorageDatasetsIdIntegrity
+      summary: Read the ingestion integrity checks
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
       responses:
         '200':
           description: OK
           content:
             application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/IntegrityCheck'
+              schema: {$ref: '#/components/schemas/CatalogChecks'}
         '400': *id001
         '404': *id002
         '409': *id003
         '422': *id004
         '429': *id005
         '503': *id006
+  /storage/datasets/{id}/publication:
+    post:
+      summary: Enqueue publication or retry a failed publication
       parameters:
       - name: id
         in: path
         required: true
-        schema: *id007
+        schema: {type: string, format: uuid}
+      responses:
+        '202':
+          description: Accepted
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Dataset'}
+        '400': *id001
+        '404': *id002
+        '409': *id003
+        '422': *id004
+        '429': *id005
+        '503': *id006
   /catalogs:
     get:
-      tags:
-      - Catalog
-      summary: List allowed Trino catalogs
-      operationId: getCatalogs
+      summary: List allowed catalogs
       responses:
         '200':
           description: OK
           content:
             application/json:
-              schema:
-                type: array
-                items:
-                  type: string
+              schema: {$ref: '#/components/schemas/CatalogNamespaces'}
         '400': *id001
         '404': *id002
         '409': *id003
@@ -755,231 +811,169 @@ paths:
         '503': *id006
   /catalogs/{catalog}/schemas:
     get:
-      tags:
-      - Catalog
-      summary: List schemas
-      operationId: getCatalogsCatalogSchemas
+      summary: List allowed schemas
+      parameters:
+      - name: catalog
+        in: path
+        required: true
+        schema: {type: string, enum: [lake]}
       responses:
         '200':
           description: OK
           content:
             application/json:
-              schema:
-                type: array
-                items:
-                  type: string
+              schema: {$ref: '#/components/schemas/CatalogNamespaces'}
         '400': *id001
         '404': *id002
         '409': *id003
         '422': *id004
         '429': *id005
         '503': *id006
-      parameters:
-      - name: catalog
-        in: path
-        required: true
-        schema: *id007
   /catalogs/{catalog}/{schema}/tables:
     get:
-      tags:
-      - Catalog
-      summary: List published tables
-      operationId: getCatalogsCatalogSchemaTables
+      summary: List published catalog tables
+      parameters:
+      - name: catalog
+        in: path
+        required: true
+        schema: {type: string, enum: [lake]}
+      - name: schema
+        in: path
+        required: true
+        schema: {type: string, enum: [finedata]}
+      - name: q
+        in: query
+        schema: {type: string, maxLength: 512}
+      - name: format
+        in: query
+        schema: {type: string, enum: [PARQUET, CSV]}
+      - name: page
+        in: query
+        schema: {type: integer, minimum: 0, default: 0}
+      - name: size
+        in: query
+        schema: {type: integer, minimum: 1, maximum: 100, default: 25}
       responses:
         '200':
           description: OK
           content:
             application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/CatalogTable'
+              schema: {$ref: '#/components/schemas/Listing'}
         '400': *id001
         '404': *id002
         '409': *id003
         '422': *id004
         '429': *id005
         '503': *id006
-      parameters:
-      - name: catalog
-        in: path
-        required: true
-        schema: *id007
-      - name: schema
-        in: path
-        required: true
-        schema: *id007
   /catalogs/{catalog}/{schema}/{table}:
     get:
-      tags:
-      - Catalog
-      summary: Describe published table
-      operationId: getCatalogsCatalogSchemaTable
-      responses:
-        '200':
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/CatalogTable'
-        '400': *id001
-        '404': *id002
-        '409': *id003
-        '422': *id004
-        '429': *id005
-        '503': *id006
+      summary: Read published table metadata
       parameters:
       - name: catalog
         in: path
         required: true
-        schema: *id007
+        schema: {type: string, enum: [lake]}
       - name: schema
         in: path
         required: true
-        schema: *id007
+        schema: {type: string, enum: [finedata]}
       - name: table
         in: path
         required: true
-        schema: *id007
-  /queries:
-    post:
-      tags:
-      - SQL
-      summary: Execute bounded read-only query
-      operationId: postQueries
+        schema: {type: string, pattern: '^ds_[0-9a-f]{32}$'}
       responses:
-        '202':
-          description: Accepted
+        '200':
+          description: OK
           content:
             application/json:
-              schema:
-                $ref: '#/components/schemas/Query'
-          headers:
-            Location:
-              description: URI of query status
-              schema:
-                type: string
-                format: uri-reference
+              schema: {$ref: '#/components/schemas/Dataset'}
         '400': *id001
         '404': *id002
         '409': *id003
         '422': *id004
         '429': *id005
         '503': *id006
-      description: Enforce read-only authorization in Trino; cap time, result rows and concurrency.
+  /queries:
+    get:
+      summary: List query history
+      parameters:
+      - name: page
+        in: query
+        schema: {type: integer, minimum: 0, default: 0}
+      - name: size
+        in: query
+        schema: {type: integer, minimum: 1, maximum: 100, default: 25}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/QueryHistory'}
+        '400': *id001
+        '404': *id002
+        '409': *id003
+        '422': *id004
+        '429': *id005
+        '503': *id006
+    post:
+      summary: Run one read-only SQL statement
       requestBody:
         required: true
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/QueryRequest'
-    get:
-      tags:
-      - SQL
-      summary: List query executions
-      operationId: getQueries
-      responses:
-        '200':
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/QueryPage'
-        '400': *id001
-        '404': *id002
-        '409': *id003
-        '422': *id004
-        '429': *id005
-        '503': *id006
-      parameters:
-      - *id008
-      - *id009
-  /queries/{id}:
-    get:
-      tags:
-      - SQL
-      summary: Get query status
-      operationId: getQueriesId
-      responses:
-        '200':
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Query'
-        '400': *id001
-        '404': *id002
-        '409': *id003
-        '422': *id004
-        '429': *id005
-        '503': *id006
-      parameters:
-      - name: id
-        in: path
-        required: true
-        schema: *id007
-  /queries/{id}/results:
-    get:
-      tags:
-      - SQL
-      summary: Get bounded result page
-      operationId: getQueriesIdResults
-      responses:
-        '200':
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ResultRows'
-        '400': *id001
-        '404': *id002
-        '409': *id003
-        '422': *id004
-        '429': *id005
-        '503': *id006
-      description: Opaque cursor, short result retention; 409 until results available.
-      parameters:
-      - name: id
-        in: path
-        required: true
-        schema: *id007
-      - name: cursor
-        in: query
-        required: false
-        schema:
-          type: string
-      - name: size
-        in: query
-        required: false
-        schema:
-          type: integer
-          minimum: 1
-          maximum: 1000
-          default: 100
-  /queries/{id}/cancel:
-    post:
-      tags:
-      - SQL
-      summary: Cancel actual Trino query
-      operationId: postQueriesIdCancel
+            schema: {$ref: '#/components/schemas/QueryRequest'}
       responses:
         '202':
           description: Accepted
           content:
             application/json:
-              schema:
-                $ref: '#/components/schemas/Query'
+              schema: {$ref: '#/components/schemas/Query'}
         '400': *id001
         '404': *id002
         '409': *id003
         '422': *id004
         '429': *id005
         '503': *id006
+  /queries/{id}:
+    get:
+      summary: Read query status and Trino statistics
       parameters:
       - name: id
         in: path
         required: true
-        schema: *id007
+        schema: {type: string, format: uuid}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Query'}
+        '400': *id001
+        '404': *id002
+        '409': *id003
+        '422': *id004
+        '429': *id005
+        '503': *id006
+  /queries/{id}/results:
+    get:
+      summary: Read bounded query results
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ExplorerResults'}
+        '400': *id001
+        '404': *id002
+        '409': *id003
+        '422': *id004
+        '429': *id005
+        '503': *id006
   /benchmarks:
     post:
       tags:
@@ -1105,6 +1099,69 @@ paths:
         '503': *id006
 components:
   schemas:
+    Listing:
+      type: object
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/Dataset'}}
+        page: {type: integer}
+        size: {type: integer}
+        total: {type: integer}
+    CatalogFields: {type: array, items: {$ref: '#/components/schemas/CatalogField'}}
+    CatalogField:
+      type: object
+      properties:
+        source_name: {type: string}
+        name: {type: string}
+        type: {type: string}
+        precision: {type: [integer, 'null']}
+        scale: {type: [integer, 'null']}
+        nullable: {type: boolean}
+        partition: {type: boolean}
+        policy: {type: string}
+    CatalogFiles:
+      type: array
+      items:
+        type: object
+        properties:
+          key: {type: string}
+          partition: {type: string}
+          format: {type: string}
+          bytes: {type: integer}
+          rows: {type: integer}
+          sha256: {type: string}
+          last_modified: {type: string, format: date-time}
+    CatalogChecks: {type: array, items: {$ref: '#/components/schemas/IntegrityCheck'}}
+    CatalogPartitions: {type: array, items: {type: string}}
+    CatalogNamespaces:
+      type: array
+      items:
+        type: object
+        properties:
+          name: {type: string}
+    ExplorerResults:
+      type: object
+      properties:
+        columns:
+          type: array
+          items:
+            type: object
+            properties:
+              name: {type: string}
+              type: {type: string}
+        rows:
+          type: array
+          items: {type: array, items: {type: [string, 'null']}}
+        truncated: {type: boolean}
+        processed_rows: {type: [integer, 'null']}
+        processed_bytes: {type: [integer, 'null']}
+        cpu_ms: {type: [integer, 'null']}
+    QueryHistory:
+      type: object
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/Query'}}
+        page: {type: integer}
+        size: {type: integer}
+        total: {type: integer}
     Problem:
       type: object
       properties:
@@ -1551,35 +1608,38 @@ components:
     Dataset:
       type: object
       properties:
-        id: *id007
-        source_id: *id007
-        schema:
-          anyOf:
-          - type: string
-          - type: 'null'
-        table:
-          type: string
-        active_version_id: *id007
-        format:
-          type: string
-          enum:
-          - parquet
-          - csv
-        catalog_table:
-          type: string
-        rows: *id012
-        storage_bytes: *id012
-        updated_at: *id011
-      required:
-      - id
-      - source_id
-      - table
-      - active_version_id
-      - format
-      - catalog_table
-      - rows
-      - storage_bytes
-      additionalProperties: false
+        id: {type: string, format: uuid, description: Ingestion job and immutable dataset version ID}
+        name: {type: string}
+        source_id: {type: string, format: uuid}
+        source_name: {type: [string, 'null']}
+        source_schema: {type: string}
+        source_table: {type: string}
+        catalog: {type: string}
+        schema: {type: string}
+        table: {type: string}
+        format: {type: string, enum: [PARQUET, CSV]}
+        compression: {type: string}
+        rows: {type: integer}
+        columns: {type: integer}
+        bytes: {type: integer}
+        files: {type: integer}
+        partitions: {type: integer}
+        data_uri: {type: string}
+        manifest_uri: {type: string}
+        sql_location: {type: [string, 'null']}
+        created_at: {type: string, format: date-time}
+        published_at: {type: [string, 'null'], format: date-time}
+        state: {type: string, enum: [PENDING, PUBLISHING, PUBLISHED, FAILED]}
+        error: {type: [string, 'null']}
+        fields: {$ref: '#/components/schemas/CatalogFields'}
+        checks: {$ref: '#/components/schemas/CatalogChecks'}
+        selections:
+          type: array
+          items:
+            type: object
+            properties:
+              name: {type: string}
+              policy: {type: string}
     File:
       type: object
       properties:
@@ -1624,59 +1684,23 @@ components:
       additionalProperties: false
     QueryRequest:
       type: object
-      properties:
-        sql:
-          type: string
-          minLength: 1
-          maxLength: 50000
-        catalog:
-          type: string
-        schema:
-          type: string
-        max_rows:
-          type: integer
-          minimum: 1
-          maximum: 10000
-          default: 1000
-        timeout_seconds:
-          type: integer
-          minimum: 1
-          maximum: 300
-          default: 60
-      required:
-      - sql
+      required: [sql]
       additionalProperties: false
+      properties:
+        sql: {type: string, minLength: 1, maxLength: 16000}
+        max_rows: {type: integer, minimum: 1, maximum: 500, default: 100}
+        timeout_seconds: {type: integer, minimum: 1, maximum: 30, default: 15}
     Query:
       type: object
       properties:
-        id: *id007
-        status:
-          type: string
-          enum:
-          - QUEUED
-          - RUNNING
-          - COMPLETED
-          - FAILED
-          - CANCEL_REQUESTED
-          - CANCELLED
-        trino_query_id:
-          anyOf:
-          - type: string
-          - type: 'null'
-        created_at: *id011
-        duration_ms:
-          anyOf:
-          - *id012
-          - type: 'null'
-        error:
-          anyOf:
-          - $ref: '#/components/schemas/Problem'
-          - type: 'null'
-      required:
-      - id
-      - status
-      - created_at
-      additionalProperties: false
+        id: {type: string, format: uuid}
+        sql: {type: string}
+        state: {type: string, enum: [RUNNING, COMPLETED, FAILED]}
+        created_at: {type: string, format: date-time}
+        duration_ms: {type: [integer, 'null']}
+        trino_query_id: {type: [string, 'null']}
+        row_count: {type: [integer, 'null']}
+        error: {type: [string, 'null']}
     BenchmarkRequest:
       type: object
       properties:

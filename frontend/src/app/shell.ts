@@ -10,8 +10,10 @@ import { Icon } from './icon';
     <nav aria-label="Navigation principale">
       <a routerLink="/sources" routerLinkActive="selected"><fd-icon name="database"/> Data Sources</a>
       <a routerLink="/explorer" routerLinkActive="selected"><fd-icon name="table"/> Source Explorer</a>
-      <div class="nav-future"><fd-icon name="box"/> <span>Storage</span><small>À venir</small></div>
+      <a routerLink="/storage" routerLinkActive="selected" [routerLinkActiveOptions]="{exact:true}"><fd-icon name="box"/> Storage</a>
       <a routerLink="/storage/jobs" routerLinkActive="selected"><fd-icon name="jobs"/> Storage Jobs</a>
+      <a routerLink="/catalog" routerLinkActive="selected"><fd-icon name="folder"/> Data Catalog</a>
+      <a routerLink="/sql" routerLinkActive="selected"><fd-icon name="table"/> SQL Explorer</a>
     </nav>
     <div class="workspace"><span class="workspace-icon"><fd-icon name="folder"/></span><div><strong>Espace local</strong><small>FineData</small></div></div>
   </aside>

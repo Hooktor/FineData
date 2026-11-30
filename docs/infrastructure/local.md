@@ -37,7 +37,7 @@ docker compose -p finedata-p1 run --rm --no-deps qualification smoke p1_run1
 docker compose -p finedata-p1 run --rm --no-deps qualification smoke p1_run2
 ```
 
-Attribuer un identifiant différent à chaque nouvel essai `smoke`. Utiliser `verify` avec un identifiant existant pour rejouer les assertions en lecture. L’outil échoue si une assertion obligatoire échoue. Les ports Hive 9083, RustFS 9000, PostgreSQL 5432 et Trino 8080 sont accessibles uniquement sur leurs réseaux Compose. Pour une requête locale, utiliser `docker compose -p finedata-p1 exec trino trino`. Les plafonds permanents sont de 512 Mio pour PostgreSQL, 1 024 Mio pour Hive, 1 024 Mio pour RustFS et 3 072 Mio pour Trino.
+Attribuer un identifiant différent à chaque nouvel essai `smoke`. Utiliser `verify` avec un identifiant existant pour rejouer les assertions en lecture. L’outil échoue si une assertion obligatoire échoue. Les ports Hive 9083, RustFS 9000, PostgreSQL 5432 et Trino 8080 restent sur leurs réseaux Compose. Pour une requête de qualification locale, utiliser `docker compose -p finedata-p1 exec trino trino --user p1-qualification`. Les plafonds sont de 512 Mio pour PostgreSQL, 1 024 Mio pour Hive, 1 024 Mio pour RustFS et 3 072 Mio pour Trino.
 
 ## Persistance et restauration du jeu P1
 

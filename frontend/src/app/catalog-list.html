@@ -1,0 +1,43 @@
+<section class="page">
+  <div class="page-heading"><div>
+    <h1>{{catalogMode ? 'Data Catalog' : 'Storage'}}</h1>
+    <p>{{catalogMode ? 'Parcourez les tables accessibles depuis SQL Explorer.' : 'Suivez la publication et consultez les fichiers vérifiés dans RustFS.'}}</p>
+  </div><a class="button" [routerLink]="catalogMode ? '/sql' : '/storage/jobs'">{{catalogMode ? 'SQL Explorer' : 'Storage Jobs'}} <fd-icon name="chevron"/></a></div>
+  <div [class.explorer-layout]="catalogMode">
+    @if(catalogMode){<aside class="surface tree" aria-label="Arborescence du catalogue">
+      <h2>Catalogues</h2>
+      @for(node of tree();track node.catalog){<details open><summary class="catalog-node">{{node.catalog}}</summary>
+        @for(schema of node.schemas;track schema){<div class="catalog-tree-leaf"><fd-icon name="folder"/> {{schema}}</div>}
+      </details>}
+    </aside>}
+    <section class="surface ingestion-panel" aria-label="Liste des datasets">
+      <form class="job-filters catalog-filters" (ngSubmit)="apply()">
+        <label>Rechercher <input name="q" type="search" maxlength="128" placeholder="Dataset ou table source" [(ngModel)]="q"></label>
+        <label>Format <select name="format" [(ngModel)]="format"><option value="">Tous</option><option value="PARQUET">Parquet</option><option value="CSV">CSV</option></select></label>
+        @if(!catalogMode){<label>Publication <select name="visibility" [(ngModel)]="visibility"><option value="all">Tous les états</option><option value="published">Publiés</option></select></label>}
+        <button class="button" type="submit">Appliquer</button>
+      </form>
+      @if(error()){<p class="notice danger" role="alert">{{error()}} <button class="button compact" (click)="load()">Réessayer</button></p>}
+      @if(busy()){<p role="status" class="muted">Chargement des datasets…</p>}
+      @if(data();as result){
+        @if(result.items.length){
+          <div class="table-scroll" role="region" aria-label="Tableau des datasets" tabindex="0">
+            <table><thead><tr><th>Dataset</th><th>Format</th><th>Lignes</th><th>Taille</th><th>Publication</th></tr></thead><tbody>
+              @for(dataset of result.items;track dataset.id){<tr>
+                <td><a class="job-link" [routerLink]="[catalogMode ? '/catalog' : '/storage/datasets',dataset.id]">{{dataset.name}}</a><small>{{dataset.source_schema}}.{{dataset.source_table}}</small></td>
+                <td>{{dataset.format}}<small>{{dataset.compression}}</small></td>
+                <td>{{dataset.rows | number}}</td><td>{{dataset.bytes | number}} octets</td>
+                <td><span class="job-state" [attr.data-state]="tone(dataset.state)">{{labels[dataset.state]}}</span></td>
+              </tr>}
+            </tbody></table>
+          </div>
+          @if(result.total>result.size){<div class="pagination"><button class="button compact" [disabled]="!result.page" (click)="load(result.page-1)">Préc.</button>
+            <span>Page {{result.page+1}}</span><button class="button compact" [disabled]="(result.page+1)*result.size>=result.total" (click)="load(result.page+1)">Suiv.</button></div>}
+        } @else if(!busy()){
+          <div class="empty"><span class="empty-icon"><fd-icon name="box"/></span><h2>Aucun dataset correspondant</h2>
+            <p>Modifiez les filtres ou consultez les ingestions depuis Storage Jobs.</p></div>
+        }
+      }
+    </section>
+  </div>
+</section>

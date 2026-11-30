@@ -40,6 +40,7 @@
     @if(result();as data){
       <section class="surface ingestion-panel job-panel" aria-labelledby="job-result-title">
         <h2 id="job-result-title">Résultat vérifié</h2>
+        <div><a class="button" [routerLink]="['/storage/datasets',item.id]">Consulter la publication <fd-icon name="chevron"/></a></div>
         <p class="technical ingestion-path">{{data.manifest_uri}}</p>
         <ul class="job-checks">@for(check of data.checks;track check.name){<li>{{check.message}}</li>}</ul>
         <div class="table-scroll" role="region" aria-label="Fichiers vérifiés" tabindex="0">

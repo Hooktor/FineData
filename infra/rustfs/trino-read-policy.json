@@ -9,7 +9,7 @@
     {
       "Effect": "Allow",
       "Action": ["s3:GetObject"],
-      "Resource": ["arn:aws:s3:::finedata-lake/qualification/*"]
+      "Resource": ["arn:aws:s3:::finedata-lake/qualification/*", "arn:aws:s3:::finedata-lake/ingestion/*/data", "arn:aws:s3:::finedata-lake/ingestion/*/data/*"]
     }
   ]
 }

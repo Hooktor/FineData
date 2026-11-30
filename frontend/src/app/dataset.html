@@ -1,0 +1,66 @@
+<section class="page">
+  <a class="back" [routerLink]="fromCatalog ? '/catalog' : '/storage'"><fd-icon name="arrow"/> {{fromCatalog ? 'Data Catalog' : 'Storage'}}</a>
+  @if(error()){<p class="notice danger" role="alert">{{error()}}</p>}
+  @if(busy()){<div class="surface empty" role="status"><span class="spinner"></span><p>Lecture des métadonnées…</p></div>}
+  @else if(data();as dataset){
+    <div class="page-heading"><div><h1>{{dataset.name}}</h1><p>{{dataset.source_name || 'Source ' + dataset.source_id}} · <span class="technical">{{dataset.source_schema}}.{{dataset.source_table}}</span></p></div>
+      <div class="ingestion-actions"><span class="job-state" role="status" [attr.data-state]="tone(dataset.state)">{{labels[dataset.state]}}</span>
+      @if(dataset.state === 'PUBLISHED'){<a class="button primary" routerLink="/sql" [queryParams]="{dataset:dataset.id}">Ouvrir dans SQL Explorer <fd-icon name="chevron"/></a>}
+      @if(dataset.state === 'FAILED'){<button class="button primary" [disabled]="publishing()" (click)="publish()">Relancer la publication</button>}</div>
+    </div>
+    @if(dataset.error){<p class="notice danger" role="alert">{{dataset.error}}</p>}
+    <section class="surface ingestion-panel">
+      <div class="tabbar catalog-tabs" aria-label="Sections du dataset">
+        @for(item of tabs;track item){<button (click)="open(item)" [class.selected]="tab()===item" [attr.aria-pressed]="tab()===item">{{item}}</button>}
+      </div>
+      @switch(tab()){
+        @case('Overview'){
+          <dl class="ingestion-facts">
+            <div><dt>Format source</dt><dd>{{dataset.format}} · {{dataset.compression}}</dd></div>
+            <div><dt>Lignes / colonnes</dt><dd>{{dataset.rows | number}} / {{dataset.columns | number}}</dd></div>
+            <div><dt>Fichiers / partitions</dt><dd>{{dataset.files | number}} / {{dataset.partitions | number}}</dd></div>
+            <div><dt>Taille de l’export</dt><dd>{{dataset.bytes | number}} octets</dd></div>
+            <div><dt>Création</dt><dd>{{dataset.created_at | date:'dd/MM/yyyy HH:mm'}}</dd></div>
+            <div><dt>Job d’ingestion</dt><dd><a class="job-link technical" [routerLink]="['/storage/jobs',dataset.id]">{{dataset.id}}</a></dd></div>
+          </dl>
+          @if(dataset.state === 'PUBLISHED'){<div><h2>Table Trino</h2><p class="technical ingestion-path">{{dataset.catalog}}.{{dataset.schema}}.{{dataset.table}}</p>
+            @if(dataset.format === 'CSV'){<p class="muted">Trino lit une représentation Parquet typée. Les CSV d’origine restent consultables dans Files.</p>}</div>}
+          <div><h2>Manifeste</h2><p class="technical ingestion-path">{{dataset.manifest_uri}}</p></div>
+          <div><h2>Intégrité</h2><ul class="job-checks">@for(check of dataset.checks;track check.name){<li><strong>{{check.status}}</strong> · {{check.message}}</li>}</ul></div>
+        }
+        @case('Schema'){
+          <div class="table-scroll" role="region" aria-label="Schéma du dataset" tabindex="0"><table>
+            <thead><tr><th>Colonne</th><th>Type exporté</th><th>NULL</th><th>Protection</th></tr></thead>
+            <tbody>@for(field of dataset.fields;track field.name){<tr><td class="technical">{{field.name}} @if(field.partition){<span class="tag">Partition</span>}</td>
+              <td>{{field.type}}@if(field.precision !== null){ ({{field.precision}}, {{field.scale}})}</td><td>{{field.nullable ? 'Oui' : 'Non'}}</td>
+              <td><span [class.tag]="field.policy!=='NONE'">{{policy(field.policy)}}</span></td></tr>}
+              @for(selection of dataset.selections;track selection.name){@if(selection.policy==='EXCLUDE'){<tr><td class="technical">{{selection.name}}</td><td>—</td><td>—</td><td><span class="tag">Exclue</span></td></tr>}}
+            </tbody></table></div>
+        }
+        @case('Partitions'){
+          @if(fileBusy()){<p role="status">Lecture des partitions…</p>}
+          @else if(partitions().length){<ul class="partition-browser">@for(item of partitions();track item){<li><button class="button compact technical" (click)="browse(item)"><fd-icon name="folder"/> {{item}}</button></li>}</ul>}
+          @else {<p class="muted">{{dataset.state === 'PUBLISHED' ? 'Aucune partition.' : 'Les partitions seront accessibles après publication.'}}</p>}
+        }
+        @case('Files'){
+          @if(dataset.state === 'PUBLISHED'){
+            <label class="catalog-path-control">Préfixe <select [(ngModel)]="prefix" (ngModelChange)="loadFiles(0)">
+              <option value="">Tous les fichiers</option>@for(item of partitions();track item){<option [value]="item+'/'">{{item}}</option>}
+            </select></label>
+            @if(fileBusy()){<p role="status">Lecture des objets RustFS…</p>}
+            @else if(files().length){<div class="table-scroll" role="region" aria-label="Fichiers RustFS" tabindex="0"><table>
+              <thead><tr><th>Objet</th><th>Taille</th><th>Modification</th><th>SHA-256 du manifeste</th></tr></thead>
+              <tbody>@for(file of files();track file.key){<tr><td class="technical">{{file.key}}</td><td>{{file.bytes | number}} octets</td>
+                <td>{{file.last_modified | date:'dd/MM/yyyy HH:mm'}}</td><td class="technical">{{file.sha256}}</td></tr>}</tbody>
+            </table></div>} @else {<p class="muted">Aucun fichier dans ce préfixe.</p>}
+            @if(page || files().length===25){<div class="pagination"><button class="button compact" [disabled]="!page || fileBusy()" (click)="loadFiles(page-1)">Préc.</button><span>Page {{page+1}}</span>
+              <button class="button compact" [disabled]="files().length<25 || fileBusy()" (click)="loadFiles(page+1)">Suiv.</button></div>}
+          } @else {<p class="muted">Les fichiers seront accessibles après publication.</p>}
+        }
+      }
+    </section>
+  } @else if(missing()){
+    <section class="surface ingestion-panel"><h1>Publier le dataset</h1><p>Une ingestion terminée et vérifiée peut être ajoutée au catalogue.</p>
+      <div><button class="button primary" [disabled]="publishing()" (click)="publish()">Publier le dataset</button></div></section>
+  }
+</section>

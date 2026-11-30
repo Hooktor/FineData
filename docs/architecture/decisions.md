@@ -16,6 +16,9 @@
 | ADR-12 | Socle P2 Java 21, Spring Boot 4.2.0, Spring Modulith 2.2.0, springdoc 3.2.1 et Angular 22.3.0 | Compilé et vérifié en local |
 | ADR-13 | PostgreSQL partagé entre les bases FineData et Hive, avec rôles dédiés | Migration et redémarrage qualifiés en P3 |
 | ADR-14 | Publication des ingestions après contrôles S3 et succès Batch | Qualifié en P3. Catalogue des datasets prévu en P4 |
+| ADR-15 | Enregistrer les états de publication dans PostgreSQL et créer les tables via Trino JDBC | Qualifié en P4 sur Hive Metastore et RustFS |
+| ADR-16 | Publier une représentation Parquet typée pour les exports CSV stricts P3 | Qualifié en P4. Les fichiers CSV d’origine sont conservés |
+| ADR-17 | Valider les requêtes par analyse syntaxique JSqlParser et séparer publication et lecture dans les règles Trino | Qualifié en local. Identités techniques sur réseau Docker de confiance |
 
 P3 conserve les volumes PostgreSQL et RustFS de P1. Un dump transactionnel transfère les données applicatives P2 avec leur clé de chiffrement existante. Spring Batch 6.1.0 conserve ses exécutions dans PostgreSQL. L’API publie un résultat uniquement après vérification des tailles et empreintes et après succès de Spring Batch. Les fichiers d’une exécution occupent un préfixe unique et sont associés à un manifeste. La lecture analytique du catalogue P1 a été vérifiée après la migration. Les profils, les limites et les preuves sont décrits dans les [guides P3](../infrastructure/p3-local.md) et le [rapport de qualification](../infrastructure/p3-qualification.md).
 

@@ -83,6 +83,7 @@ services:
       rustfs:
         condition: service_healthy
     secrets: [rustfs_admin, rustfs_writer, rustfs_reader]
+    volumes: [./infra/rustfs/trino-read-policy.json:/opt/finedata/trino-read-policy.json:ro]
     networks: [lake]
     mem_limit: 512m
     cpus: 0.5
@@ -106,6 +107,8 @@ services:
     volumes:
       - ./infra/trino/config.properties:/etc/trino/config.properties:ro
       - ./infra/trino/jvm.config:/etc/trino/jvm.config:ro
+      - ./infra/trino/access-control.properties:/etc/trino/access-control.properties:ro
+      - ./infra/trino/rules.json:/etc/trino/rules.json:ro
       - ./infra/trino/catalog:/etc/trino/catalog:ro
     networks: [catalog, lake]
     mem_limit: 3072m
@@ -146,7 +149,7 @@ services:
     cpus: 0.25
 
   app-api:
-    image: finedata-local/api:0.3.0
+    image: finedata-local/api:0.4.0
     pull_policy: never
     build:
       context: .
@@ -174,7 +177,7 @@ services:
       retries: 25
 
   app-ui:
-    image: finedata-local/ui:0.3.0
+    image: finedata-local/ui:0.4.0
     pull_policy: never
     build: ./frontend
     depends_on:
