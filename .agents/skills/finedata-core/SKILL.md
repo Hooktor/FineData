@@ -14,3 +14,11 @@ Lire `AGENTS.md`, `docs/requirements/scope.md`, `docs/architecture/decisions.md`
 5. Rapporter modifications, tests exécutés/résultats, risques, suite proposée. Mettre à jour roadmap/ADR. Pas de commit/push automatique.
 
 Exigences : aucune simulation présentée réelle, aucune métrique inventée, pas de copie du code FinLake sans licence vérifiée, pas de secrets, pas de déploiement cloud. Les versions des composants non fixées sont des décisions à qualifier, pas à deviner.
+
+## Règles Git
+
+- Utiliser une branche `feature/*` par fonctionnalité.
+- Effectuer les commits selon Conventional Commits.
+- Exécuter les tests pertinents avant toute livraison et consigner leurs résultats.
+- Fusionner dans `main` uniquement via une Pull Request après validation.
+- Aucun push direct sur `main` et aucun force push.

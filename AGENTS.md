@@ -17,6 +17,14 @@ Construire une application locale d'intégration de données relationnelles, de 
 5. Documenter fichiers modifiés, commandes exécutées, résultats et limites ; distinguer non exécuté, réussi et échoué. Mettre à jour la roadmap avec des preuves.
 6. Aucun commit/push, publication, suppression de données, migration destructive ou installation globale sans autorisation. Ne pas utiliser `docker compose down -v` comme dépannage par défaut.
 
+## Règles Git
+
+- Utiliser une branche `feature/*` par fonctionnalité.
+- Effectuer les commits selon Conventional Commits.
+- Exécuter les tests pertinents avant toute livraison et consigner leurs résultats.
+- Fusionner dans `main` uniquement via une Pull Request après validation.
+- Aucun push direct sur `main` et aucun force push.
+
 ## Routage des skills (à charger selon la tâche, pas tous)
 | Tâche | Skills |
 |---|---|

@@ -5,7 +5,7 @@ Toutes les phases sont à réaliser (kit documentaire ≠ application).
 | Phase | Livrable | Critère de sortie |
 |---|---|---|
 | 0 | Kit, skills, contrats initialisés | Revue et validation du périmètre, état Git propre |
-| 1 | Qualification infrastructure | Docker local, RustFS S3 réel, Trino Hive lecture réelle, persistance, choix versions épinglées |
+| 1 | Qualification infrastructure — validée sur Windows x64 / Docker Desktop | Deux essais réels consécutifs pour S3 et Trino/Hive, persistance après recréation, restauration séparée et images épinglées. [Résultats P1](infrastructure/p1-qualification.md) |
 | 2 | Socle Java/Angular | Maven Wrapper, Angular compatible Node, Flyway, OpenAPI, erreurs, health, tests initiaux |
 | 3 | Data Sources vertical | SQL Server réel, test/erreur/empty et formulaire wireframe, stockage sécurisé |
 | 4 | Explorer | Schémas, tables, colonnes, preview bornée et sélection |

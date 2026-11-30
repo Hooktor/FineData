@@ -1,0 +1,155 @@
+name: finedata
+
+x-health: &health
+  interval: 10s
+  timeout: 5s
+  retries: 12
+
+services:
+  postgres:
+    image: postgres:17.12-bookworm@sha256:1eff563f6c868b9b433566e9f3cf6e5c79fbd3b95bf70ec7277d376cdbfc50d7
+    environment:
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_admin
+    secrets: [postgres_admin]
+    volumes: [postgres_data:/var/lib/postgresql/data]
+    networks: [metadata]
+    mem_limit: 512m
+    cpus: 0.75
+    healthcheck:
+      <<: *health
+      test: [CMD, pg_isready, -h, "127.0.0.1", -U, postgres, -d, postgres]
+      start_period: 30s
+
+  postgres-init:
+    image: postgres:17.12-bookworm@sha256:1eff563f6c868b9b433566e9f3cf6e5c79fbd3b95bf70ec7277d376cdbfc50d7
+    entrypoint: [bash, /opt/finedata/init.sh]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    secrets: [postgres_admin, hive_db]
+    volumes: [./infra/postgres/init.sh:/opt/finedata/init.sh:ro]
+    networks: [metadata]
+    mem_limit: 256m
+    cpus: 0.25
+
+  hive-metastore:
+    image: finedata-local/hive-metastore:4.2.1-p1
+    pull_policy: never
+    build: ./infra/hive
+    depends_on:
+      postgres-init:
+        condition: service_completed_successfully
+      rustfs-init:
+        condition: service_completed_successfully
+    secrets: [hive_db, rustfs_reader]
+    tmpfs:
+      - /run/hive-conf:uid=1000,gid=1000,mode=0700
+    networks: [metadata, catalog, lake]
+    mem_limit: 1024m
+    cpus: 1
+    healthcheck:
+      <<: *health
+      test: [CMD, bash, -c, "exec 3<>/dev/tcp/127.0.0.1/9083"]
+      start_period: 60s
+
+  rustfs:
+    image: ghcr.io/rustfs/rustfs:1.0.7@sha256:69bd3c4d8d79b74723bfd68c9fbd9085155d4d4b44a5a136d87502f3075cc68c
+    environment:
+      RUSTFS_VOLUMES: /data
+      RUSTFS_ADDRESS: ":9000"
+      RUSTFS_CONSOLE_ENABLE: "false"
+      RUSTFS_ACCESS_KEY: finedata-admin
+      RUSTFS_SECRET_KEY_FILE: /run/secrets/rustfs_admin
+    secrets: [rustfs_admin]
+    volumes: [rustfs_data:/data]
+    networks: [lake]
+    mem_limit: 1024m
+    cpus: 1
+    healthcheck:
+      <<: *health
+      test: [CMD, curl, --fail, --silent, http://127.0.0.1:9000/health/ready]
+      start_period: 30s
+
+  rustfs-init:
+    image: finedata-local/rustfs-init:0.1.38-p1
+    pull_policy: never
+    build:
+      context: ./infra
+      dockerfile: qualification/Dockerfile
+      target: rustfs-admin
+    depends_on:
+      rustfs:
+        condition: service_healthy
+    secrets: [rustfs_admin, rustfs_writer, rustfs_reader]
+    networks: [lake]
+    mem_limit: 512m
+    cpus: 0.5
+
+  trino:
+    image: trinodb/trino:484@sha256:2704eb53935af5e582d63d6033e9bf99d20c325e9b0e30b1016ef59a4773979f
+    entrypoint:
+      - /bin/bash
+      - -ec
+      - |
+        export S3_READER_SECRET="$$(cat /run/secrets/rustfs_reader)"
+        test -n "$$S3_READER_SECRET"
+        exec /usr/lib/trino/bin/launcher run --etc-dir /etc/trino
+    depends_on:
+      hive-metastore:
+        condition: service_healthy
+      rustfs-init:
+        condition: service_completed_successfully
+    secrets: [rustfs_reader]
+    volumes:
+      - ./infra/trino/config.properties:/etc/trino/config.properties:ro
+      - ./infra/trino/jvm.config:/etc/trino/jvm.config:ro
+      - ./infra/trino/catalog:/etc/trino/catalog:ro
+    networks: [catalog, lake]
+    mem_limit: 3072m
+    cpus: 2
+    healthcheck:
+      <<: *health
+      test: [CMD, /usr/lib/trino/bin/health-check]
+      start_period: 60s
+
+  qualification:
+    image: finedata-local/qualification:1.0.0-p1
+    pull_policy: never
+    profiles: [qualification]
+    build:
+      context: ./infra
+      dockerfile: qualification/Dockerfile
+      target: qualification
+    depends_on:
+      trino:
+        condition: service_healthy
+    secrets: [rustfs_writer, rustfs_reader]
+    volumes:
+      - ${FINEDATA_BACKUP_DIR:-./local-data/p1-backup}:/backup
+    networks: [lake]
+    mem_limit: 768m
+    cpus: 0.75
+
+networks:
+  metadata:
+    internal: true
+  catalog:
+    internal: true
+  lake:
+    internal: true
+
+volumes:
+  postgres_data:
+  rustfs_data:
+
+secrets:
+  postgres_admin:
+    file: ${FINEDATA_SECRET_DIR:-./local-data/secrets}/postgres-admin
+  hive_db:
+    file: ${FINEDATA_SECRET_DIR:-./local-data/secrets}/hive-db
+  rustfs_admin:
+    file: ${FINEDATA_SECRET_DIR:-./local-data/secrets}/rustfs-admin
+  rustfs_writer:
+    file: ${FINEDATA_SECRET_DIR:-./local-data/secrets}/rustfs-writer
+  rustfs_reader:
+    file: ${FINEDATA_SECRET_DIR:-./local-data/secrets}/rustfs-reader

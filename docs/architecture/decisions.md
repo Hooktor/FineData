@@ -5,12 +5,15 @@
 | ADR-01 | Angular + Impeccable ; Spring Boot Java 21 / Maven | Retenu |
 | ADR-02 | Installation Docker Compose locale, pas de CD/cloud/K8s | Retenu |
 | ADR-03 | JDBC / Spring Batch et monolithe modulaire, concurrence bornée | Proposition de référence |
-| ADR-04 | RustFS via AWS SDK Java v2, S3 générique | Candidat à qualifier |
-| ADR-05 | Hive Metastore + Trino, PostgreSQL technique | Proposition de référence |
+| ADR-04 | RustFS via AWS SDK Java v2, S3 générique | Qualifié en P1 pour les opérations testées |
+| ADR-05 | Hive Metastore + Trino, PostgreSQL technique | Qualifié en P1 pour le catalogue et sa restauration |
 | ADR-06 | Parquet direct typé, versions immuables et contrôles intégrité | Proposition de référence |
 | ADR-07 | Kafka Connect/Debezium et Iceberg en extension | Proposition de référence |
 | ADR-08 | API versionnée /api/v1, OpenAPI first | Contrat initial à valider |
 | ADR-09 | DuckDB Appender en benchmark alternatif uniquement | Option |
-| ADR-10 | Versions Spring Boot, Angular, Node, images Docker | À qualifier et épingler |
+| ADR-10 | Versions Spring Boot, Angular, Node, images Docker | Images P1 épinglées après essais. Versions applicatives à qualifier en P2 |
+| ADR-11 | Hive Metastore résout localement les emplacements externes par S3A, Trino utilise son client S3 natif | Retenu pour P1 |
+
+En P1, le DDL Trino vers Hive 4.2.1 a échoué avec une URI `s3://` car le Metastore initialise lui-même le système de fichiers pour cet emplacement. Le catalogue P1 utilise des URI `s3a://` pour les tables externes. Hive charge le connecteur S3A du Hadoop 3.4.1 embarqué et son bundle AWS SDK compatible. Hive rejoint le réseau interne `lake` avec l’identité S3 de lecture. Trino conserve son accès natif à RustFS. Les données sont écrites depuis l’outil de qualification via l’AWS SDK Java v2. Les versions et essais sont consignés dans le [rapport P1](../infrastructure/p1-qualification.md).
 
 Pour toute évolution : contexte, alternatives, décision, justification, conséquences, tests, statut/date. Ne pas déclarer un candidat validé sans preuve. Les skills Spring Boot tiers peuvent viser des versions différentes ; contrôler la compatibilité avant de choisir la version. L'environnement utilisateur est Java 21, Maven 3.10.2, Node 26.13.1, npm 11.20.0, Docker Engine 29.9.2 ; compatibilité Angular/Node à confirmer sur la matrice officielle lors de l'initialisation.
