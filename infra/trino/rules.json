@@ -1,0 +1,25 @@
+{
+  "catalogs": [
+    {"user":"p1-qualification|finedata-publisher","catalog":"lake","allow":"all"},
+    {"user":"finedata-explorer","catalog":"lake","allow":"read-only"}
+  ],
+  "schemas": [
+    {"user":"p1-qualification","catalog":"lake","schema":"p1","owner":true},
+    {"user":"finedata-publisher","catalog":"lake","schema":"finedata","owner":true},
+    {"user":"finedata-explorer","catalog":"lake","schema":"finedata","owner":false}
+  ],
+  "tables": [
+    {"user":"p1-qualification","catalog":"lake","schema":"p1","privileges":["SELECT","OWNERSHIP","INSERT","DELETE","UPDATE","GRANT_SELECT"]},
+    {"user":"finedata-publisher","catalog":"lake","schema":"finedata","table":"st_[0-9a-f]{32}","privileges":["SELECT","OWNERSHIP","INSERT"]},
+    {"user":"finedata-publisher","catalog":"lake","schema":"finedata","table":"ds_[0-9a-f]{32}","privileges":["SELECT","OWNERSHIP"]},
+    {"user":"finedata-explorer","catalog":"lake","schema":"finedata","table":"ds_[0-9a-f]{32}","privileges":["SELECT"]}
+  ],
+  "procedures": [
+    {"user":"p1-qualification|finedata-publisher","catalog":"lake","schema":"system","procedure":"sync_partition_metadata","privileges":["EXECUTE"]}
+  ],
+  "queries": [
+    {"user":"p1-qualification|finedata-publisher|finedata-explorer","allow":["execute"]},
+    {"user":"finedata-explorer|finedata-publisher","queryOwner":"finedata-explorer|finedata-publisher","allow":[]}
+  ],
+  "impersonation": []
+}

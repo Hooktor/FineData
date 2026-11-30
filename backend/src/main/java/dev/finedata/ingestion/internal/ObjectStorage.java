@@ -2,6 +2,7 @@ package dev.finedata.ingestion.internal;
 
 import static dev.finedata.ingestion.internal.Ingestion.*;
 
+import dev.finedata.ingestion.PublishedObjects;
 import java.io.IOException;
 import java.net.URI;
 import java.nio.file.Files;
@@ -25,7 +26,7 @@ import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.*;
 
 @Component
-final class ObjectStorage implements AutoCloseable {
+final class ObjectStorage implements AutoCloseable, PublishedObjects {
     private static final int PART_SIZE = 8 * 1024 * 1024;
     private final S3Client s3;
     private final String bucket;
@@ -47,6 +48,35 @@ final class ObjectStorage implements AutoCloseable {
     }
 
     String uri(String key) { return "s3://" + bucket + "/" + key; }
+
+    @Override
+    public Metadata inspect(String key) {
+        requireIngestionKey(key);
+        var response = s3.headObject(request -> request.bucket(bucket).key(key));
+        return new Metadata(response.contentLength(), response.lastModified());
+    }
+
+    @Override
+    public java.io.InputStream read(String key) {
+        requireIngestionKey(key);
+        return s3.getObject(request -> request.bucket(bucket).key(key));
+    }
+
+    @Override
+    public void writeCatalogFile(Path path, String key) throws IOException {
+        requireIngestionKey(key);
+        if (!key.matches("ingestion/[a-z0-9_-]+/[a-f0-9-]+/catalog/[a-f0-9-]+/data/.+")) {
+            throw new IllegalArgumentException("Invalid catalog object key");
+        }
+        upload(path, key, 0);
+    }
+
+    private void requireIngestionKey(String key) {
+        if (!key.matches("ingestion/[a-z0-9_-]+/[a-f0-9-]+/[a-zA-Z0-9_=/.-]+")
+                || key.contains("/../") || key.endsWith("/..")) {
+            throw new IllegalArgumentException("Invalid ingestion object key");
+        }
+    }
 
     FileEntry upload(Path path, String key, long rows) throws IOException {
         long length = Files.size(path);

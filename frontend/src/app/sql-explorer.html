@@ -1,0 +1,67 @@
+<section class="page">
+  <div class="page-heading"><div><h1>SQL Explorer</h1><p>Interrogez les tables publiées dans Trino.</p></div>
+    <a class="button" routerLink="/catalog">Data Catalog <fd-icon name="chevron"/></a></div>
+  <div class="explorer-layout sql-layout">
+    <aside class="surface tree" aria-label="Tables disponibles">
+      <h2>Catalogues</h2>
+      @if(treeError()){<p class="notice danger" role="alert">{{treeError()}}</p>}
+      @for(node of tree();track node.catalog){<details open><summary class="catalog-node">{{node.catalog}}</summary>
+        @for(schema of node.schemas;track schema){<details open><summary class="catalog-node secondary">{{schema}}</summary>
+          <div class="sql-table-options" role="region" aria-label="Tables publiées" tabindex="0">
+            @for(table of datasets();track table.id){<button class="tree-button" [class.selected]="activeDataset?.id===table.id"
+              [attr.aria-pressed]="activeDataset?.id===table.id" (click)="choose(table)"><fd-icon name="table"/><span>{{table.name}}<small>{{table.format}}</small></span></button>}
+            @empty {<p class="muted">Aucune table publiée.</p>}
+          </div>
+        </details>}
+      </details>}
+      @if(tableTotal()>25){<div class="pagination"><button class="button compact" [disabled]="tablePage()===0" (click)="loadTables(tablePage()-1)">Préc.</button>
+        <button class="button compact" [disabled]="(tablePage()+1)*25>=tableTotal()" (click)="loadTables(tablePage()+1)">Suiv.</button></div>}
+    </aside>
+    <div class="sql-workbench">
+      <section class="surface ingestion-panel" aria-labelledby="sql-editor-title">
+        <div class="job-section-heading"><h2 id="sql-editor-title">Requête SQL</h2><span>{{activeDataset?.name || 'lake.finedata'}}</span></div>
+        <div class="sql-editor">
+          <pre #overlay aria-hidden="true">@for(token of tokens();track $index){<span [class]="token.kind">{{token.text}}</span>}<span>&#8203;</span></pre>
+          <textarea #editor aria-label="Requête SQL" aria-describedby="sql-shortcut" maxlength="16000" spellcheck="false" wrap="off"
+            [ngModel]="text" (ngModelChange)="change($event)" (scroll)="scroll(editor,overlay)" (keydown)="key($event)"></textarea>
+        </div>
+        <div class="ingestion-actions sql-actions"><button class="button primary" [disabled]="busy() || !text.trim()" (click)="run()">
+          {{busy() ? 'Exécution…' : 'Run Query'}}</button><small id="sql-shortcut">Ctrl / ⌘ + Entrée · 100 lignes affichées au maximum</small></div>
+      </section>
+      <section class="surface ingestion-panel" aria-labelledby="sql-output-title">
+        <div class="job-section-heading"><h2 id="sql-output-title">Résultats</h2>
+          @if(current();as job){<span>{{job.duration_ms === null ? 'En cours' : (job.duration_ms | number) + ' ms'}}
+            @if(job.row_count !== null){ · {{job.row_count | number}} lignes retournées}</span>}
+        </div>
+        @if(error()){<p class="notice danger" role="alert">{{error()}}</p>}
+        @else if(busy()){<p role="status" class="muted">Trino exécute la requête…</p>}
+        @else if(output();as result){
+          @if(result.truncated){<p class="muted">Résultat limité par le nombre de lignes ou la taille des données.</p>}
+          @if(result.rows.length){
+            <p class="table-hint">Faites défiler les résultats pour afficher les autres colonnes.</p>
+            <div class="table-scroll sql-results" role="region" aria-label="Tableau des résultats" tabindex="0">
+            <table><thead><tr>@for(column of result.columns;track $index){<th>{{column.name}}<small>{{column.type}}</small></th>}</tr></thead>
+              <tbody>@for(row of result.rows;track $index){<tr>@for(cell of row;track $index){<td class="technical sql-value" [class.sql-digest]="digest(cell)" [class.null]="cell===null">{{cell===null ? 'NULL' : cell==='' ? '""' : cell}}</td>}</tr>}</tbody>
+            </table></div>
+          } @else {<p class="muted">La requête n’a retourné aucune ligne.</p>}
+          @if(result.processed_rows!==null){<p class="muted">Trino · {{result.processed_rows | number}} lignes traitées · {{result.processed_bytes | number}} octets traités · {{result.cpu_ms | number}} ms CPU</p>}
+        } @else {<p class="muted">Sélectionnez une table ou saisissez une requête pour afficher ses résultats.</p>}
+      </section>
+      <section class="surface ingestion-panel" aria-labelledby="sql-history-title">
+        <h2 id="sql-history-title">Historique</h2>
+        @if(history();as jobs){
+          @if(jobs.items.length){
+            <p class="table-hint">Faites défiler l’historique pour afficher la durée et la date.</p>
+            <div class="table-scroll sql-history" role="region" aria-label="Historique des requêtes" tabindex="0"><table><thead><tr><th>Requête</th><th>État</th><th>Durée</th><th>Exécution</th></tr></thead><tbody>
+              @for(job of jobs.items;track job.id){<tr><td><button class="button compact query-history-item technical" (click)="restore(job)">{{job.sql}}</button></td>
+                <td><span class="job-state" [attr.data-state]="job.state">{{job.state==='COMPLETED' ? 'Terminée' : job.state==='FAILED' ? 'Échec' : 'En cours'}}</span></td>
+                <td>{{job.duration_ms === null ? '—' : (job.duration_ms | number) + ' ms'}}</td><td>{{job.created_at | date:'dd/MM HH:mm'}}</td></tr>}
+            </tbody></table></div>
+            @if(jobs.total>jobs.size){<div class="pagination"><button class="button compact" [disabled]="!jobs.page" (click)="loadHistory(jobs.page-1)">Préc.</button><span>Page {{jobs.page+1}}</span>
+              <button class="button compact" [disabled]="(jobs.page+1)*jobs.size>=jobs.total" (click)="loadHistory(jobs.page+1)">Suiv.</button></div>}
+          } @else {<p class="muted">Aucune requête exécutée.</p>}
+        }
+      </section>
+    </div>
+  </div>
+</section>
