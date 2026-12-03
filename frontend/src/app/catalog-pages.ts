@@ -5,6 +5,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { message, Page } from './api';
+import { IcebergApi } from './iceberg-api';
 import { Icon } from './icon';
 import { CatalogApi, CatalogObject, Dataset, PublicationState, publicationLabels } from './catalog-api';
 import { Policy, policyLabels } from './storage-api';
@@ -24,6 +25,8 @@ export class CatalogList implements OnInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
   private tick?: ReturnType<typeof setTimeout>;
   private generation = 0;
+  private readonly iceberg = inject(IcebergApi);
+  readonly icebergEnabled = signal(false);
   readonly catalogMode = this.route.snapshot.data['catalog'] === true;
   readonly data = signal<Page<Dataset> | undefined>(undefined);
   readonly busy = signal(false);
@@ -39,6 +42,7 @@ export class CatalogList implements OnInit, OnDestroy {
   async ngOnInit() {
     void this.load();
     if (this.catalogMode) {
+      void this.iceberg.available().then(enabled => this.icebergEnabled.set(enabled)).catch(() => {});
       try {
         const nodes = await this.api.namespaces();
         this.tree.set(await Promise.all(nodes.map(async node =>

@@ -3,6 +3,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { Api, Column, Source, Table, message } from './api';
 import { Icon } from './icon';
+import { IcebergApi, Transform } from './iceberg-api';
 import { Compression, ExportRequest, Format, Policy, ProtectedPreview, StorageApi, policyLabels } from './storage-api';
 
 const policies = (Object.keys(policyLabels) as Policy[]).map(value => ({ value, label: policyLabels[value] }));
@@ -16,6 +17,11 @@ export class IngestionWizard implements OnInit, OnDestroy {
   private readonly storage = inject(StorageApi);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly iceberg = inject(IcebergApi);
+  readonly icebergEnabled = signal(false);
+  tableFormat: 'HIVE' | 'ICEBERG' = 'HIVE';
+  partitionTransform: Transform | '' = '';
+  partitionColumn = '';
   private key = crypto.randomUUID();
   private closed = false;
   private previewVersion = 0;
@@ -40,6 +46,7 @@ export class IngestionWizard implements OnInit, OnDestroy {
   partitions: string[] = [];
 
   async ngOnInit() {
+    void this.iceberg.available().then(enabled => this.icebergEnabled.set(enabled)).catch(() => {});
     try {
       const [source, table, columns] = await Promise.all([
         this.api.source(this.sourceId), this.api.table(this.sourceId, this.tableId),
@@ -69,6 +76,7 @@ export class IngestionWizard implements OnInit, OnDestroy {
   changePolicy(name: string, policy: Policy) {
     this.selections.update(value => ({ ...value, [name]: policy }));
     this.partitions = this.partitions.filter(name => this.partitionEligible().some(column => column.name === name));
+    if (this.partitionColumn === name && policy !== 'NONE') this.partitionColumn = '';
     this.preview.set(undefined);
     this.previewing.set(false);
     this.previewVersion++;
@@ -77,6 +85,21 @@ export class IngestionWizard implements OnInit, OnDestroy {
 
   changeRequest() { this.key = crypto.randomUUID(); this.error.set(''); }
   setFormat(format: Format) { this.format = format; this.compression = format === 'PARQUET' ? 'SNAPPY' : 'UNCOMPRESSED'; this.changeRequest(); }
+  setTableFormat(format: 'HIVE' | 'ICEBERG') {
+    this.tableFormat = format;
+    this.partitions = [];
+    if (format === 'ICEBERG') this.setFormat('PARQUET');
+    this.changeRequest();
+  }
+  setTransform(transform: Transform | '') {
+    this.partitionTransform = transform;
+    this.partitionColumn = '';
+    this.changeRequest();
+  }
+  icebergPartitionColumns() {
+    return this.columns().filter(column => this.selections()[column.name] === 'NONE'
+      && (this.partitionTransform === 'IDENTITY' || [91, 93].includes(column.jdbc_type)));
+  }
   codecs(): Compression[] { return this.format === 'PARQUET' ? ['UNCOMPRESSED', 'SNAPPY', 'ZSTD'] : ['UNCOMPRESSED', 'GZIP']; }
   partitionEligible() {
     return this.columns().filter(column => this.selections()[column.name] === 'HASH'
@@ -95,7 +118,9 @@ export class IngestionWizard implements OnInit, OnDestroy {
   validSize(value: number) { return Number.isInteger(value) && value >= 1 && value <= 5000; }
   validPerformance() {
     return this.validSize(this.batch) && this.validSize(this.fetch)
-      && this.partitions.length < this.selected().length;
+      && (this.tableFormat === 'ICEBERG'
+        ? !this.partitionTransform || this.icebergPartitionColumns().some(column => column.name === this.partitionColumn)
+        : this.partitions.length < this.selected().length);
   }
 
   canContinue() {
@@ -133,8 +158,14 @@ export class IngestionWizard implements OnInit, OnDestroy {
     this.submitting.set(true);
     this.error.set('');
     try {
-      const job = await this.storage.submit(this.request(), this.key);
-      if (!this.closed) await this.router.navigate(['/storage/jobs', job.id]);
+      if (this.tableFormat === 'ICEBERG') {
+        const partition = this.partitionTransform ? {transform: this.partitionTransform, column: this.partitionColumn} : null;
+        const result = await this.iceberg.create(this.destination, this.request(), partition, this.key);
+        if (!this.closed) await this.router.navigate(['/catalog/iceberg/operations', result.id]);
+      } else {
+        const job = await this.storage.submit(this.request(), this.key);
+        if (!this.closed) await this.router.navigate(['/storage/jobs', job.id]);
+      }
     } catch (error) { if (!this.closed) this.error.set(message(error)); }
     finally { this.submitting.set(false); }
   }

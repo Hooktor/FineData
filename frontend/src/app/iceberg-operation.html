@@ -1,0 +1,22 @@
+<section class="page iceberg-page">
+  <div class="page-heading"><div><a class="benchmark-back" routerLink="/catalog/iceberg">Tables Iceberg</a>
+    <h1>{{data() ? titles[data()!.kind] : 'Opération Iceberg'}}</h1></div></div>
+  @if (error()) { <p class="notice danger" role="alert">{{error()}} <button type="button" class="button compact" (click)="load()">Réessayer</button></p> }
+  @if (data(); as op) {
+    <section class="surface ingestion-panel">
+      <div class="iceberg-heading"><h2>Suivi</h2><span class="job-state" [attr.data-state]="op.state" role="status">{{labels[op.state]}}</span></div>
+      <dl class="ingestion-facts iceberg-facts">
+        <div><dt>Staging Spring Batch</dt><dd>{{op.staging_ms === null ? '—' : duration(op.staging_ms)}}</dd></div>
+        <div><dt>Écriture et commit Iceberg</dt><dd>{{op.write_ms === null ? '—' : duration(op.write_ms)}}</dd></div>
+        <div><dt>Contrôles après commit</dt><dd>{{op.verification_ms === null ? '—' : duration(op.verification_ms)}}</dd></div>
+      </dl>
+      @if (op.error) { <p class="notice danger" role="alert">{{op.error}}</p> }
+      @if (op.snapshot_id) { <p class="iceberg-meta">Snapshot <code>{{op.snapshot_id}}</code></p> }
+      <div class="ingestion-actions">
+        @if (op.job_id) { <a class="button" [routerLink]="['/storage/jobs', op.job_id]">Voir le lot Parquet</a> }
+        @if (op.state === 'COMPLETED') { <a class="button primary" [routerLink]="['/catalog/iceberg', op.table_id]">Ouvrir la table</a> }
+        @else if (op.kind !== 'CREATE') { <a class="button" [routerLink]="['/catalog/iceberg', op.table_id]">Retour à la table</a> }
+      </div>
+    </section>
+  } @else if (!error()) { <p role="status">Chargement de l’opération…</p> }
+</section>

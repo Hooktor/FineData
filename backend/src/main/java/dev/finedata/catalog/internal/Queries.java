@@ -55,7 +55,7 @@ class Queries {
 
     static void validateSql(String sql) {
         try {
-            var statements = CCJSqlParserUtil.parseStatements(sql);
+            var statements = CCJSqlParserUtil.parseStatements(IcebergTimeTravelSql.forValidation(sql));
             if (statements.size() == 1 && statements.getFirst() instanceof Select) return;
         } catch (net.sf.jsqlparser.JSQLParserException ignored) {
             // Parser errors can contain the submitted SQL.

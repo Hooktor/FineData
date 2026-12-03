@@ -1,0 +1,23 @@
+<section class="page iceberg-page">
+  <div class="page-heading">
+    <div><a class="benchmark-back" routerLink="/catalog">Data Catalog</a><h1>Tables Iceberg</h1>
+      <p>Tables Parquet versionnées, enregistrées dans le catalogue Iceberg.</p></div>
+    <a class="button primary" routerLink="/explorer">Nouvelle ingestion</a>
+  </div>
+  @if (error()) { <p class="notice danger" role="alert">{{error()}}</p> }
+  @if (data(); as tables) {
+    <section class="surface">
+      <div class="toolbar"><h2>Tables publiées</h2><span>{{tables.length}} table(s)</span></div>
+      @if (tables.length) {
+        <div class="table-scroll" role="region" aria-label="Tables Iceberg publiées" tabindex="0"><table>
+          <thead><tr><th scope="col">Table</th><th scope="col">Format de table</th><th scope="col">Fichiers</th><th scope="col">Publication</th></tr></thead>
+          <tbody>@for (item of tables; track item.id) {
+            <tr><td><a class="job-link" [routerLink]="['/catalog/iceberg', item.id]">{{item.name}}</a><small class="technical">{{item.table}}</small></td>
+              <td><span class="job-state" data-state="COMPLETED">Apache Iceberg</span></td><td>Parquet</td>
+              <td>{{item.published_at | date:'dd/MM/yyyy HH:mm'}}</td></tr>
+          }</tbody>
+        </table></div>
+      } @else { <div class="empty"><p>Aucune table Iceberg publiée.</p></div> }
+    </section>
+  } @else if (!error()) { <p role="status">Chargement du catalogue Iceberg…</p> }
+</section>

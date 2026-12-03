@@ -18,6 +18,10 @@ class TrinoAccess {
         return DriverManager.getConnection(url, "finedata-publisher", null);
     }
 
+    Connection icebergWriter() throws SQLException {
+        return DriverManager.getConnection(url, "finedata-iceberg", null);
+    }
+
     Connection query() throws SQLException {
         return DriverManager.getConnection(url, "finedata-explorer", null);
     }

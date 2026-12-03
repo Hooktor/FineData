@@ -14,3 +14,7 @@ Lire `docs/architecture/architecture.md`, `docs/testing/strategy.md` et `docs/be
 - Ne pas confondre ETag multipart et SHA-256 ; calculer hash sur octets et vérifier selon protocole. Pas de secrets dans URL/log. Aucun delete de dataset actif sans procédure et autorisation utilisateur.
 
 Acceptation : put/get/list/delete, multipart, persistance, fichier lisible, partitions sur lots multiples, échec et récupération, aucun écrasement, test Trino. DuckDB Appender optionnel uniquement derrière contrat writer et comparé sur données typées.
+
+## Tables Iceberg v2 FineData
+
+Les tables Iceberg v2 possèdent leurs données Parquet et métadonnées dans le bucket `finedata-iceberg`. Le writer Trino est limité au préfixe `tables/` et ne reçoit aucun droit de suppression S3. Les partitions sont des transformations Iceberg. Interdire les colonnes protégées comme clés de partition et contrôler la précision temporelle avant écriture.

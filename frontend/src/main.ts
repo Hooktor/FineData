@@ -11,6 +11,7 @@ import { CatalogList, DatasetDetails } from './app/catalog-pages';
 import { BenchmarkOverview, Dashboard } from './app/benchmark-pages';
 import { BenchmarkEditor } from './app/benchmark-editor';
 import { BenchmarkResults } from './app/benchmark-results';
+import { IcebergList, IcebergDetail, IcebergOperationPage } from './app/iceberg-pages';
 import { SqlExplorer } from './app/sql-explorer';
 
 bootstrapApplication(Shell, {providers: [provideHttpClient(), provideRouter([
@@ -30,6 +31,9 @@ bootstrapApplication(Shell, {providers: [provideHttpClient(), provideRouter([
   {path: 'storage', component: CatalogList},
   {path: 'storage/datasets/:id', component: DatasetDetails},
   {path: 'catalog', component: CatalogList, data: {catalog: true}},
+  {path: 'catalog/iceberg', component: IcebergList},
+  {path: 'catalog/iceberg/operations/:id', component: IcebergOperationPage},
+  {path: 'catalog/iceberg/:id', component: IcebergDetail},
   {path: 'catalog/:id', component: DatasetDetails, data: {catalog: true}},
   {path: 'sql', component: SqlExplorer},
   {path: '**', redirectTo: 'dashboard'},

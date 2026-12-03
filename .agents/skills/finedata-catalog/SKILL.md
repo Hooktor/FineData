@@ -13,3 +13,7 @@ Lire `docs/architecture/architecture.md`, `docs/architecture/security.md`, `docs
 - Iceberg en extension : choisir catalogue compatible et version, commits de snapshots atomiques selon garanties catalogue, gestion des deletes/merge, schema evolution compatible et time travel. Tester lecture et écriture sur RustFS ; pas de métadonnées Iceberg inventées. Ne jamais enregistrer des Parquet arbitraires comme table Iceberg sans opération supportée.
 
 Acceptation : Trino lit chaque format supporté, partitions correctes, version précédente préservée lors d'échec, requêtes interdites rejetées par droits réels, résultat et métriques vrais.
+
+## Iceberg FineData
+
+Conserver le catalogue Hive pour le staging Parquet vérifié. Le catalogue Trino Iceberg distinct utilise Hive Metastore et le bucket Iceberg dédié. Utiliser les vrais snapshots et le Time Travel natif. Conserver les identifiants BIGINT sous forme de chaînes JSON. SQL Explorer conserve son identité de lecture, et les écritures passent uniquement par des opérations métier bornées.

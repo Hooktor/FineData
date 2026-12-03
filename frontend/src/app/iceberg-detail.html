@@ -1,0 +1,147 @@
+<section class="page iceberg-page">
+  <div class="page-heading"><div><a class="benchmark-back" routerLink="/catalog/iceberg">Tables Iceberg</a>
+    <h1>{{data()?.table?.name || 'Table Iceberg'}}</h1>
+    @if (data(); as info) { <p class="technical">iceberg.finedata_iceberg.{{info.table.table}}</p> }</div>
+    @if (data(); as info) { <a class="button" routerLink="/sql" [queryParams]="{iceberg: info.table.id}">SQL Explorer</a> }
+  </div>
+  @if (error()) { <p class="notice danger" role="alert">{{error()}}</p> }
+  @if (data(); as info) {
+    <section class="surface ingestion-panel iceberg-content">
+      <div class="benchmark-actions iceberg-tabs" role="group" aria-label="Sections de la table">
+        @for (item of tabs; track item) { <button type="button" class="button compact" [class.primary]="tab()===item"
+          [attr.aria-pressed]="tab()===item" (click)="open(item)">{{item}}</button> }
+      </div>
+      @switch (tab()) {
+        @case ('Overview') {
+          <h2>Synthèse</h2>
+          <dl class="ingestion-facts iceberg-facts">
+            <div><dt>Format de table</dt><dd>Apache Iceberg v2</dd></div><div><dt>Format physique</dt><dd>Parquet</dd></div>
+            <div><dt>Lignes vérifiées</dt><dd>{{magnitude(info.rows,0)}}</dd></div><div><dt>Fichiers de données</dt><dd>{{info.files}} · {{bytes(info.bytes)}}</dd></div>
+            <div><dt>Snapshot courant</dt><dd class="technical">{{info.snapshot.snapshot_id}}</dd></div>
+            <div><dt>Dernière modification</dt><dd>{{info.modified_at | date:'dd/MM/yyyy HH:mm:ss'}}</dd></div>
+          </dl>
+          <p class="iceberg-meta">Emplacement <code class="iceberg-path">{{info.location}}</code></p>
+          <details class="iceberg-write" (toggle)="jobs()">
+            <summary>Ajouter un lot distinct</summary>
+            <p class="iceberg-meta">Choisissez une ingestion Parquet publiée de la même source, avec les mêmes colonnes et protections. L’append ajoute le lot sélectionné à la version courante.</p>
+            <form class="iceberg-form" (ngSubmit)="append()">
+              <label>Lot Parquet<select name="job" aria-label="Lot Parquet" [(ngModel)]="selectedJob" (ngModelChange)="changed()">
+                <option value="">Sélectionner un lot</option>
+                @for (item of stage() ?? []; track item.id) { <option [value]="item.id">{{item.name}} · {{item.rows}} lignes</option> }
+              </select></label><button class="button primary" [disabled]="!selectedJob || submitting()">Ajouter le lot</button>
+            </form>
+          </details>
+        }
+        @case ('Schema') {
+          <h2>Schéma courant</h2>
+          <div class="table-scroll" role="region" aria-label="Schéma Iceberg" tabindex="0"><table>
+            <thead><tr><th scope="col">Colonne</th><th scope="col">Type Trino</th><th scope="col">Protection</th></tr></thead>
+            <tbody>@for (field of info.fields; track field.name) {
+              <tr><td class="technical">{{field.name}}</td><td class="technical">{{field.type}}</td><td>{{policy(field.policy)}}</td></tr>
+            }</tbody>
+          </table></div>
+          <details class="iceberg-write">
+            <summary>Ajouter une colonne nullable</summary>
+            <p class="iceberg-meta">Les lignes existantes auront la valeur NULL dans la nouvelle colonne.</p>
+            <form class="iceberg-form" (ngSubmit)="evolve()">
+              <label>Nom de colonne<input name="name" maxlength="63" placeholder="note_interne" [(ngModel)]="columnName" (ngModelChange)="changed()"></label>
+              <label>Type de colonne<select name="type" aria-label="Type de colonne" [(ngModel)]="columnType" (ngModelChange)="changed()">
+                @for (type of types; track type) { <option [value]="type">{{type === 'DECIMAL' ? 'DECIMAL(18,2)' : type}}</option> }
+              </select></label><button class="button primary" [disabled]="!validColumn() || submitting()">Ajouter la colonne</button>
+            </form>
+          </details>
+        }
+        @case ('Partitions') {
+          <h2>Partitionnement Iceberg</h2>
+          @if (info.table.partition; as partition) {
+            <dl class="ingestion-facts iceberg-facts"><div><dt>Transformation</dt><dd>{{transformNames[partition.transform]}}</dd></div>
+              <div><dt>Colonne source</dt><dd class="technical">{{partition.column}}</dd></div></dl>
+            @if (partitions(); as values) {
+              <div class="table-scroll" role="region" aria-label="Partitions Iceberg" tabindex="0"><table>
+                <thead><tr><th scope="col">Partition</th><th scope="col">Lignes</th><th scope="col">Fichiers</th><th scope="col">Taille</th></tr></thead>
+                <tbody>@for (value of values; track value.key) {
+                  <tr><td><code>{{partitionValue(value.key)}}</code></td><td>{{value.rows}}</td><td>{{value.files}}</td><td>{{bytes(value.bytes)}}</td></tr>
+                }</tbody>
+              </table></div>
+            }
+          } @else { <p>Cette table ne définit aucune partition.</p> }
+        }
+        @case ('Files') {
+          <h2>Fichiers du snapshot courant</h2>
+          <p class="iceberg-meta">{{info.files}} fichier(s) de données · {{bytes(info.bytes)}} au total. Jusqu’à 100 fichiers affichés.</p>
+          @if (files(); as inventory) {
+            <div class="table-scroll" role="region" aria-label="Fichiers Iceberg" tabindex="0"><table>
+              <thead><tr><th scope="col">Emplacement</th><th scope="col">Taille</th><th scope="col">Lignes</th></tr></thead>
+              <tbody>@for (file of inventory; track file.path) {
+                <tr><td><code class="iceberg-path">{{file.path}}</code></td><td>{{bytes(file.bytes)}}</td><td>{{file.rows}}</td></tr>
+              }</tbody>
+            </table></div>
+          }
+        }
+        @case ('Snapshots') {
+          <h2>Historique des snapshots</h2>
+          @if (history(); as snapshots) {
+            <ol class="iceberg-timeline" aria-label="Snapshots enregistrés">
+              @for (item of snapshots; track item.snapshot_id) {
+                <li><div>
+                  <strong>{{item.operation === 'append' ? 'Ajout de données' : item.operation}}</strong>
+                  <small>{{item.committed_at | date:'dd/MM/yyyy HH:mm:ss'}}</small>
+                  <code class="iceberg-path">{{item.snapshot_id}}</code>
+                  @if (item.parent_id) { <small>Parent <code>{{item.parent_id}}</code></small> }
+                </div><div class="iceberg-change">
+                  @if (item.snapshot_id === info.snapshot.snapshot_id) { <span class="job-state" data-state="COMPLETED">Courant</span> }
+                  <span>{{item.added_rows ?? '—'}} lignes ajoutées · {{item.added_files ?? '—'}} fichiers ajoutés</span>
+                  @if (item.removed_rows !== null || item.removed_files !== null) {
+                    <small>{{item.removed_rows ?? '—'}} lignes retirées · {{item.removed_files ?? '—'}} fichiers retirés</small>
+                  }
+                </div><button type="button" class="button compact" [disabled]="busy()" [attr.aria-label]="'Aperçu du snapshot ' + item.snapshot_id"
+                  (click)="showPreview(item.snapshot_id)">Aperçu</button></li>
+              }
+            </ol>
+            <div class="iceberg-version">
+              <h3>Aperçu des versions</h3>
+              <form class="iceberg-form" (ngSubmit)="previewAt()">
+                <label>Date et heure locales<input name="at" type="datetime-local" step="1" [(ngModel)]="at"></label>
+                <button class="button" [disabled]="!at || busy()">Afficher à cette date</button>
+                <button type="button" class="button" [disabled]="busy()" (click)="showPreview()">Afficher la version courante</button>
+              </form>
+
+            </div>
+            <div class="iceberg-version">
+              <h3>Comparer deux versions</h3>
+              <form class="iceberg-form" (ngSubmit)="compare()">
+                <label>Snapshot de départ<select name="previous" aria-label="Snapshot de départ" [(ngModel)]="previous">
+                  @for (item of snapshots; track item.snapshot_id) { <option [value]="item.snapshot_id">{{item.snapshot_id}}</option> }
+                </select></label><label>Snapshot de comparaison<select name="next" aria-label="Snapshot de comparaison" [(ngModel)]="next">
+                  @for (item of snapshots; track item.snapshot_id) { <option [value]="item.snapshot_id">{{item.snapshot_id}}</option> }
+                </select></label><button class="button" [disabled]="previous === next || !previous || !next || busy()">Comparer</button>
+              </form>
+              @if (delta(); as counts) {
+                <dl class="ingestion-facts iceberg-facts" aria-label="Comparaison des versions" role="status">
+                  <div><dt>Départ</dt><dd>{{magnitude(counts.from_rows,0)}} lignes</dd></div>
+                  <div><dt>Comparaison</dt><dd>{{magnitude(counts.to_rows,0)}} lignes</dd></div>
+                  <div><dt>Écart</dt><dd>{{counts.delta > 0 ? '+' : ''}}{{magnitude(counts.delta,0)}} lignes</dd></div>
+                </dl>
+              }
+            </div>
+            @if (preview(); as result) {
+              <section class="iceberg-version" aria-label="Données de la version">
+                <h3>Aperçu des données</h3>
+                <p class="iceberg-meta" role="status">{{result.historical ? 'Version historique' : 'Version courante'}} · <code>{{result.snapshot_id}}</code>
+                  @if (result.truncated) { · Aperçu limité }</p>
+                <p class="table-hint">Faites défiler le tableau pour afficher toutes les colonnes.</p>
+                <div class="table-scroll" role="region" aria-label="Aperçu Time Travel" tabindex="0"><table>
+                  <thead><tr>@for (name of result.columns; track name) { <th scope="col">{{name}}</th> }</tr></thead>
+                  <tbody>@for (row of result.rows; track $index) {
+                    <tr>@for (value of row; track $index) { <td class="technical">{{value ?? 'NULL'}}</td> }</tr>
+                  }</tbody>
+                </table></div>
+              </section>
+            }
+          }
+        }
+      }
+      @if (busy()) { <p class="iceberg-meta" role="status">Lecture des données Iceberg…</p> }
+    </section>
+  } @else if (!error()) { <p role="status">Chargement de la table Iceberg…</p> }
+</section>

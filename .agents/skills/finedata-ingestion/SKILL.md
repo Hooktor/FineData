@@ -14,3 +14,7 @@ Lire `docs/architecture/architecture.md`, `docs/testing/strategy.md` et les rout
 - CDC extension : configurer Kafka Connect via REST, Debezium selon moteur et droits source, vérifier offsets, snapshot, replay, lag, tombstones, mutations et schéma. Ne pas considérer append Parquet brut comme état courant ; Iceberg merge ou journal d'événements explicite. Ne pas dépendre de connecteurs à licence incompatible sans accord.
 
 Acceptation : plusieurs chunks, source vide, crash/restart, retry, concurrence, annulation, idempotence et preuve Trino. Documenter limites et mesures.
+
+## Destination Iceberg
+
+Choisir le format de table séparément du format de fichier. Réutiliser Spring Batch, le mapping et le masquage pour le lot Parquet. Distinguer la durée du staging de l’écriture Iceberg et de sa vérification. Un append référence un nouveau lot vérifié. Une réponse incertaine exige une réconciliation par lecture avant toute nouvelle mutation.

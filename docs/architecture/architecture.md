@@ -53,5 +53,13 @@ Le module `benchmarks` utilise les façades d’ingestion et de catalogue. Postg
 
 Le résultat distingue le Parquet écrit directement du Parquet dérivé d’un CSV. Chaque répétition vérifie le chemin physique, le schéma et les invariants de protection. Les résultats contrôlés ne retiennent que les paires variant sur un paramètre. Le tableau de bord Angular lit des compteurs PostgreSQL et la comparaison repose sur les médianes des répétitions terminées. [Protocole](../benchmarks/protocol.md)
 
+## Iceberg P6
+
+Le fichier Compose additionnel expose un deuxième catalogue dans le Trino existant. Hive Metastore partage son stockage de métadonnées PostgreSQL avec le catalogue précédent. Le format de table Iceberg v2 contient ses Parquet et ses manifestes dans un bucket RustFS dédié. Le format de table Hive External reste disponible.
+
+L’assistant lance le pipeline Spring Batch existant. Le worker Iceberg lit un lot Parquet vérifié depuis Hive et le copie par CTAS ou INSERT avec une identité d’écriture dédiée. PostgreSQL enregistre l’intention et le snapshot parent avant la mutation. Le nouveau snapshot est comparé au multiensemble attendu avant de confirmer l’opération. Le worker réconcilie un résultat incertain par lecture du snapshot et conserve le verrou de mutation tant que le résultat demeure incertain. Les opérations sont séquentielles. SQL Explorer conserve une identité de lecture seule.
+
+Iceberg calcule les partitions à partir de ses transformations et conserve les snapshots. La publication n’utilise aucune valeur originale des colonnes protégées. Les horodatages qui perdraient des décimales en Iceberg v2 sont refusés. Pour les commandes et les limites, voir le [guide P6](../infrastructure/p6-local.md).
+
 ## Évolutions
 Kafka Connect/Debezium via profil optionnel ; snapshots, offsets, deletes, updates, replay, schémas et publication CDC cohérente ; Iceberg avec commits de snapshots et opérations de merge adaptées, pas append aveugle des mutations. DuckDB Appender typé uniquement derrière une interface de writer et comparé à Parquet direct. Versions et performances à mesurer.

@@ -58,20 +58,50 @@
         @case(2){
           <p class="muted">L’export est placé dans un répertoire d’exécution unique dans RustFS.</p>
           <div class="ingestion-fields">
-            <label>Format <select [ngModel]="format" (ngModelChange)="setFormat($event)"><option value="PARQUET">Parquet</option><option value="CSV">CSV</option></select></label>
-            <label>Compression <select [(ngModel)]="compression" (ngModelChange)="changeRequest()">@for(codec of codecs();track codec){<option [value]="codec">{{codec === 'UNCOMPRESSED' ? 'Sans compression' : codec}}</option>}</select></label>
+            @if (icebergEnabled()) {
+              <label>Format de table <select aria-label="Format de table" [ngModel]="tableFormat" (ngModelChange)="setTableFormat($event)">
+                <option value="HIVE">Hive External</option><option value="ICEBERG">Apache Iceberg</option>
+              </select></label>
+            }
+            <label>Format de fichier <select aria-label="Format de fichier" [disabled]="tableFormat === 'ICEBERG'" [ngModel]="format" (ngModelChange)="setFormat($event)"><option value="PARQUET">Parquet</option><option value="CSV">CSV</option></select></label>
+            <label>{{tableFormat === 'ICEBERG' ? 'Compression du lot Parquet' : 'Compression'}}
+              <select [(ngModel)]="compression" (ngModelChange)="changeRequest()" [attr.aria-describedby]="tableFormat === 'ICEBERG' ? 'iceberg-codec' : null">
+                @for(codec of codecs();track codec){<option [value]="codec">{{codec === 'UNCOMPRESSED' ? 'Sans compression' : codec}}</option>}
+              </select>
+              @if (tableFormat === 'ICEBERG') { <small id="iceberg-codec">Table Iceberg publiée avec ZSTD.</small> }
+            </label>
             <label class="destination-field">Nom de destination <input [(ngModel)]="destination" (ngModelChange)="changeRequest()" maxlength="63" aria-describedby="destination-help" [attr.aria-invalid]="!validStorage()">
               <small id="destination-help">Commencez par une lettre minuscule. Lettres minuscules, chiffres, tirets et tirets bas autorisés.</small></label>
           </div>
           <p class="ingestion-path technical">ingestion/{{destination || '…'}}/</p>
-          <p class="muted">L’identifiant du job sera ajouté à ce chemin au lancement.</p>
+          @if (tableFormat === 'ICEBERG') {
+            <p class="muted">Le lot Parquet est vérifié dans RustFS. Trino l’écrit ensuite dans une table Iceberg v2 distincte.</p>
+          } @else {
+            <p class="muted">L’identifiant du job sera ajouté à ce chemin au lancement.</p>
+          }
         }
         @case(3){
           <div class="ingestion-fields">
             <label>Taille de lot <input type="number" min="1" max="5000" [(ngModel)]="batch" (ngModelChange)="changeRequest()" [attr.aria-invalid]="!validSize(batch)" aria-describedby="batch-help"><small id="batch-help">Lignes entre deux mises à jour du suivi. Entier de 1 à 5 000.</small></label>
             <label>Fetch size JDBC <input type="number" min="1" max="5000" [(ngModel)]="fetch" (ngModelChange)="changeRequest()" [attr.aria-invalid]="!validSize(fetch)" aria-describedby="fetch-help"><small id="fetch-help">Lignes demandées au pilote à chaque lecture. Entier de 1 à 5 000.</small></label>
           </div>
-          <fieldset class="partition-field"><legend>Colonnes de partitionnement</legend>
+          @if (tableFormat === 'ICEBERG') {
+            <fieldset class="partition-field"><legend>Partitionnement Iceberg</legend>
+              <div class="ingestion-fields">
+                <label>Transformation <select aria-label="Transformation" [ngModel]="partitionTransform" (ngModelChange)="setTransform($event)">
+                  <option value="">Sans partitionnement</option><option value="IDENTITY">Identité</option><option value="DAY">Jour</option><option value="MONTH">Mois</option>
+                </select></label>
+                @if (partitionTransform) {
+                  <label>Colonne de partition <select aria-label="Colonne de partition" [(ngModel)]="partitionColumn" (ngModelChange)="changeRequest()">
+                    <option value="">Sélectionner</option>
+                    @for (column of icebergPartitionColumns(); track column.name) { <option [value]="column.name">{{column.name}}</option> }
+                  </select></label>
+                }
+              </div>
+              <p class="muted">Les colonnes protégées sont exclues. Jour et mois utilisent une date ou un horodatage.</p>
+            </fieldset>
+          } @else {
+            <fieldset class="partition-field"><legend>Colonnes de partitionnement</legend>
             <p class="muted">Sélectionnez jusqu’à quatre colonnes. Les dates sans masque doivent pouvoir figurer dans les chemins.</p>
             @for(column of partitionEligible(); track column.name){
               <label class="partition-option"><input type="checkbox" [checked]="partitions.includes(column.name)"
@@ -80,16 +110,20 @@
                 {{column.name}} <small>{{selections()[column.name] === 'HASH' ? 'HMAC' : 'Date'}}</small></label>
             } @empty {<p class="muted">Aucune date publique ou colonne HMAC sélectionnée. L’export sera non partitionné.</p>}
             @if(partitions.length && partitions.length === selected().length){<p class="notice danger">Conservez au moins une colonne hors partition.</p>}
-          </fieldset>
+            </fieldset>
+          }
         }
         @case(4){
           <p class="muted">Confirmez la configuration qui sera associée au job.</p>
           <dl class="ingestion-facts">
             <div><dt>Source</dt><dd>{{item.schema}}.{{item.name}}</dd></div>
             <div><dt>Destination RustFS</dt><dd>ingestion/{{destination}}/</dd></div>
+            @if (icebergEnabled()) {
+              <div><dt>Format de table</dt><dd>{{tableFormat === 'ICEBERG' ? 'Apache Iceberg' : 'Hive External'}}</dd></div>
+            }
             <div><dt>Format et compression</dt><dd>{{format}} · {{compression}}</dd></div>
             <div><dt>Colonnes exportées</dt><dd>{{selected().length}}</dd></div>
-            <div><dt>Partitions</dt><dd>{{partitions.join(', ') || 'Aucune'}}</dd></div>
+            <div><dt>Partitions</dt><dd>{{tableFormat === 'ICEBERG' ? (partitionTransform ? partitionTransform + ' · ' + partitionColumn : 'Aucune') : (partitions.join(', ') || 'Aucune')}}</dd></div>
             <div><dt>Lot / fetch JDBC</dt><dd>{{batch}} / {{fetch}}</dd></div>
           </dl>
           <div class="table-scroll" role="region" aria-label="Récapitulatif des politiques" tabindex="0">

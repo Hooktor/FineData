@@ -109,7 +109,7 @@ services:
       - ./infra/trino/jvm.config:/etc/trino/jvm.config:ro
       - ./infra/trino/access-control.properties:/etc/trino/access-control.properties:ro
       - ./infra/trino/rules.json:/etc/trino/rules.json:ro
-      - ./infra/trino/catalog:/etc/trino/catalog:ro
+      - ./infra/trino/catalog/lake.properties:/etc/trino/catalog/lake.properties:ro
     networks: [catalog, lake]
     mem_limit: 3072m
     cpus: 2
@@ -149,7 +149,7 @@ services:
     cpus: 0.25
 
   app-api:
-    image: finedata-local/api:0.5.0
+    image: finedata-local/api:0.6.0
     pull_policy: never
     build:
       context: .
@@ -182,7 +182,7 @@ services:
       retries: 25
 
   app-ui:
-    image: finedata-local/ui:0.5.0
+    image: finedata-local/ui:0.6.0
     pull_policy: never
     build: ./frontend
     depends_on:

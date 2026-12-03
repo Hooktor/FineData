@@ -35,6 +35,10 @@ export class SqlExplorer implements OnInit, OnDestroy {
   async ngOnInit() {
     void this.loadHistory();
     void this.loadTables();
+    const iceberg = this.route.snapshot.queryParamMap.get('iceberg');
+    if (iceberg && /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(iceberg)) {
+      this.change('SELECT *\nFROM iceberg.finedata_iceberg.it_' + iceberg.replaceAll('-', '') + '\nLIMIT 25');
+    }
     try {
       const catalogs = await this.api.namespaces();
       this.tree.set(await Promise.all(catalogs.map(async item =>
