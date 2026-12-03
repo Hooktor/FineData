@@ -1,14 +1,22 @@
 {
   "catalogs": [
+    {"user":"finedata-iceberg","catalog":"iceberg","allow":"all"},
+    {"user":"finedata-iceberg","catalog":"lake","allow":"read-only"},
+    {"user":"finedata-explorer","catalog":"iceberg","allow":"read-only"},
     {"user":"p1-qualification|finedata-publisher","catalog":"lake","allow":"all"},
     {"user":"finedata-explorer","catalog":"lake","allow":"read-only"}
   ],
   "schemas": [
+    {"user":"finedata-iceberg","catalog":"iceberg","schema":"finedata_iceberg","owner":true},
+    {"user":"finedata-explorer","catalog":"iceberg","schema":"finedata_iceberg","owner":false},
     {"user":"p1-qualification","catalog":"lake","schema":"p1","owner":true},
     {"user":"finedata-publisher","catalog":"lake","schema":"finedata","owner":true},
     {"user":"finedata-explorer","catalog":"lake","schema":"finedata","owner":false}
   ],
   "tables": [
+    {"user":"finedata-iceberg","catalog":"lake","schema":"finedata","table":"ds_[0-9a-f]{32}","privileges":["SELECT"]},
+    {"user":"finedata-iceberg","catalog":"iceberg","schema":"finedata_iceberg","table":"it_[0-9a-f]{32}([$](history|snapshots|files|partitions|refs|properties|metadata_log_entries))?","privileges":["SELECT","OWNERSHIP","INSERT"]},
+    {"user":"finedata-explorer","catalog":"iceberg","schema":"finedata_iceberg","table":"it_[0-9a-f]{32}([$](history|snapshots|files|partitions|refs|properties|metadata_log_entries))?","privileges":["SELECT"]},
     {"user":"p1-qualification","catalog":"lake","schema":"p1","privileges":["SELECT","OWNERSHIP","INSERT","DELETE","UPDATE","GRANT_SELECT"]},
     {"user":"finedata-publisher","catalog":"lake","schema":"finedata","table":"st_[0-9a-f]{32}","privileges":["SELECT","OWNERSHIP","INSERT"]},
     {"user":"finedata-publisher","catalog":"lake","schema":"finedata","table":"ds_[0-9a-f]{32}","privileges":["SELECT","OWNERSHIP"]},
@@ -18,7 +26,7 @@
     {"user":"p1-qualification|finedata-publisher","catalog":"lake","schema":"system","procedure":"sync_partition_metadata","privileges":["EXECUTE"]}
   ],
   "queries": [
-    {"user":"p1-qualification|finedata-publisher|finedata-explorer","allow":["execute"]},
+    {"user":"p1-qualification|finedata-publisher|finedata-explorer|finedata-iceberg","allow":["execute"]},
     {"user":"finedata-explorer|finedata-publisher","queryOwner":"finedata-explorer|finedata-publisher","allow":[]}
   ],
   "impersonation": []

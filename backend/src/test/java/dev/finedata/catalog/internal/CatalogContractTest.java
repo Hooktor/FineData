@@ -10,6 +10,10 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 class CatalogContractTest {
+    private static final String ICEBERG = "iceberg.finedata_iceberg.it_00000000000000000000000000000006";
+    private static final String VERSIONED = ICEBERG + " FOR VERSION AS OF 5516828541592109281";
+    private static final String TIMESTAMPED = ICEBERG + " FOR TIMESTAMP AS OF TIMESTAMP '2026-11-30 19:55:00 UTC'";
+
     @Test
     void readsQuotedCsvExactly() throws Exception {
         var data = "\"é,\"\"c\"\"\\nligne\",\\N,\"\",\"\\N\"\r\n".replace("\\n", "\n");
@@ -41,5 +45,43 @@ class CatalogContractTest {
     @ValueSource(strings = {"SELECT ';' AS symbol", "-- read\nWITH x AS (SELECT 1 AS id) SELECT * FROM x", "SELECT 1 UNION ALL SELECT 2"})
     void acceptsSingleReadStatements(String sql) {
         assertThatCode(() -> Queries.validateSql(sql)).doesNotThrowAnyException();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+        "SELECT * FROM " + VERSIONED,
+        "WITH previous AS (SELECT * FROM " + TIMESTAMPED + ") SELECT * FROM previous",
+        "SELECT * FROM \"iceberg\".\"finedata_iceberg\".\"it_00000000000000000000000000000006\"\nfor version as of 1 AS older",
+        "SELECT * FROM " + VERSIONED + " AS a JOIN " + TIMESTAMPED + " AS b ON a.id = b.id"
+    })
+    void acceptsIcebergTimeTravelInReadStatements(String sql) {
+        assertThatCode(() -> Queries.validateSql(sql)).doesNotThrowAnyException();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+        "CREATE TABLE " + ICEBERG + " AS SELECT * FROM " + TIMESTAMPED,
+        "INSERT INTO " + ICEBERG + " SELECT * FROM " + VERSIONED,
+        "UPDATE " + ICEBERG + " SET id = (SELECT max(id) FROM " + VERSIONED + ")",
+        "DELETE FROM " + ICEBERG + " WHERE id IN (SELECT id FROM " + VERSIONED + ")",
+        "SELECT * FROM " + TIMESTAMPED + "; DROP TABLE " + ICEBERG,
+        "SELECT * FROM lake.finedata.it_00000000000000000000000000000006 FOR VERSION AS OF 1",
+        "SELECT * FROM iceberg.other.it_00000000000000000000000000000006 FOR VERSION AS OF 1",
+        "SELECT * FROM " + ICEBERG + " FOR VERSION AS OF (SELECT 1)",
+        "SELECT * FROM " + ICEBERG + " FOR VERSION AS OF 1.5"
+    })
+    void rejectsWritesAndUnsupportedTimeTravel(String sql) {
+        assertThatThrownBy(() -> Queries.validateSql(sql)).isInstanceOf(ApiFailure.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+        "SELECT 'a'' " + VERSIONED + "'",
+        "SELECT \"a\"\" " + VERSIONED + "\"",
+        "SELECT 1 /* " + TIMESTAMPED + " */",
+        "-- " + VERSIONED + "\nSELECT 1"
+    })
+    void preservesTimeTravelTextInQuotedTokensAndComments(String sql) {
+        assertThat(IcebergTimeTravelSql.forValidation(sql)).isEqualTo(sql);
     }
 }

@@ -13,6 +13,10 @@ class CatalogRuntime {
     @Bean
     ThreadPoolTaskScheduler catalogScheduler() { return scheduler("catalog-"); }
 
+    @Bean
+    @org.springframework.boot.autoconfigure.condition.ConditionalOnProperty(name="finedata.iceberg-enabled", havingValue="true")
+    ThreadPoolTaskScheduler icebergScheduler() { return scheduler("iceberg-"); }
+
     private ThreadPoolTaskScheduler scheduler(String name) {
         var scheduler = new ThreadPoolTaskScheduler();
         scheduler.setPoolSize(1);

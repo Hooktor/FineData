@@ -1061,8 +1061,212 @@ paths:
       summary: Get persisted platform counts and recent activity
       responses:
         '200': {description: Real platform counts, content: {application/json: {schema: {$ref: '#/components/schemas/P5Dashboard'}}}}
+  /iceberg/tables:
+    get:
+      tags: [Iceberg]
+      operationId: listIcebergTables
+      summary: List published FineData Iceberg tables
+      responses:
+        '200': {description: Tables, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/IcebergTable'}}}}}
+        '404': *id002
+    post:
+      tags: [Iceberg]
+      operationId: createIcebergTable
+      summary: Create a Parquet Iceberg table from one verified ingestion
+      parameters: [&iceKey {name: Idempotency-Key, in: header, required: true, schema: {type: string, minLength: 1, maxLength: 128}}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: {type: string, minLength: 1, maxLength: 100}
+                job_id: {type: [string, 'null'], format: uuid}
+                ingestion: {oneOf: [{$ref: '#/components/schemas/JobRequest'}, {type: 'null'}]}
+                partition: {$ref: '#/components/schemas/IcebergPartition'}
+              description: Provide exactly one of job_id and ingestion. Ingestion uses the existing Spring Batch Parquet workflow.
+      responses: &iceSubmit
+        '202': {description: Queued operation, content: {application/json: {schema: {$ref: '#/components/schemas/IcebergOperation'}}}}
+        '400': *id001
+        '404': *id002
+        '409': *id003
+        '422': *id004
+  /iceberg/tables/{id}:
+    parameters: &iceId [{name: id, in: path, required: true, schema: *id007}]
+    get:
+      tags: [Iceberg]
+      operationId: getIcebergTable
+      summary: Read live Iceberg schema, partitioning, file inventory totals and current snapshot
+      responses:
+        '200': {description: Metadata, content: {application/json: {schema: {$ref: '#/components/schemas/IcebergMetadata'}}}}
+        '404': *id002
+        '503': *id006
+  /iceberg/tables/{id}/append:
+    parameters: *iceId
+    post:
+      tags: [Iceberg]
+      operationId: appendIcebergTable
+      summary: Append one separate, previously verified ingestion batch
+      parameters: [*iceKey]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [job_id]
+              properties:
+                job_id: *id007
+      responses: *iceSubmit
+  /iceberg/tables/{id}/columns:
+    parameters: *iceId
+    post:
+      tags: [Iceberg]
+      operationId: evolveIcebergSchema
+      summary: Add one nullable column
+      parameters: [*iceKey]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, type]
+              properties:
+                name: {type: string, pattern: '^[a-z][a-z0-9_]{0,62}$'}
+                type: {type: string, enum: [VARCHAR, BIGINT, BOOLEAN, DATE, DECIMAL]}
+      responses: *iceSubmit
+  /iceberg/tables/{id}/snapshots:
+    parameters: *iceId
+    get:
+      tags: [Iceberg]
+      operationId: listIcebergSnapshots
+      summary: List actual Iceberg snapshots
+      responses:
+        '200': {description: Snapshots newest first, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/IcebergSnapshot'}}}}}
+        '404': *id002
+        '503': *id006
+  /iceberg/tables/{id}/partitions:
+    parameters: *iceId
+    get:
+      tags: [Iceberg]
+      operationId: listIcebergPartitions
+      summary: Read partition counts and file sizes from Iceberg metadata
+      responses:
+        '200': {description: First 100 partitions, content: {application/json: {schema: {type: array, items: {type: object, properties: {key: {type: string}, rows: {type: integer}, files: {type: integer}, bytes: {type: integer}}}}}}}
+        '404': *id002
+        '503': *id006
+  /iceberg/tables/{id}/files:
+    parameters: *iceId
+    get:
+      tags: [Iceberg]
+      operationId: listIcebergFiles
+      summary: List current data files, bounded to 100
+      responses:
+        '200': {description: Files, content: {application/json: {schema: {type: array, items: {type: object, properties: {path: {type: string}, bytes: {type: integer}, rows: {type: integer}}}}}}}
+        '404': *id002
+        '503': *id006
+  /iceberg/tables/{id}/preview:
+    parameters: *iceId
+    get:
+      tags: [Iceberg]
+      operationId: previewIcebergSnapshot
+      summary: Preview the current version or a real historical snapshot using native time travel
+      parameters:
+      - {name: snapshot, in: query, schema: {type: string, pattern: '^[0-9]+$'}}
+      - {name: at, in: query, schema: {type: string, format: date-time}, description: Historical timestamp. Exclusive with snapshot.}
+      responses:
+        '200': {description: Bounded preview, content: {application/json: {schema: {$ref: '#/components/schemas/IcebergPreview'}}}}
+        '404': *id002
+        '422': *id004
+        '503': *id006
+  /iceberg/tables/{id}/compare:
+    parameters: *iceId
+    get:
+      tags: [Iceberg]
+      operationId: compareIcebergSnapshots
+      summary: Compare exact row counts of two snapshots
+      parameters:
+      - {name: from, in: query, required: true, schema: {type: string, pattern: '^[0-9]+$'}}
+      - {name: to, in: query, required: true, schema: {type: string, pattern: '^[0-9]+$'}}
+      responses:
+        '200': {description: Row counts and delta, content: {application/json: {schema: {type: object, properties: {from: {type: string}, to: {type: string}, from_rows: {type: integer}, to_rows: {type: integer}, delta: {type: integer}}}}}}
+        '404': *id002
+        '422': *id004
+        '503': *id006
+  /iceberg/operations/{id}:
+    parameters: *iceId
+    get:
+      tags: [Iceberg]
+      operationId: getIcebergOperation
+      summary: Inspect a durable write operation
+      responses:
+        '200': {description: Operation status, content: {application/json: {schema: {$ref: '#/components/schemas/IcebergOperation'}}}}
+        '404': *id002
 components:
   schemas:
+    IcebergPartition:
+      type: [object, 'null']
+      required: [transform, column]
+      properties:
+        transform: {type: string, enum: [IDENTITY, DAY, MONTH]}
+        column: {type: string, minLength: 1, maxLength: 128}
+    IcebergTable:
+      type: object
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        table: {type: string}
+        table_format: {type: string, const: ICEBERG}
+        physical_format: {type: string, const: PARQUET}
+        source_job: {type: string, format: uuid}
+        partition: {$ref: '#/components/schemas/IcebergPartition'}
+        published_at: {type: string, format: date-time}
+    IcebergOperation:
+      type: object
+      properties:
+        id: {type: string, format: uuid}
+        table_id: {type: string, format: uuid}
+        job_id: {type: [string, 'null'], format: uuid}
+        kind: {type: string, enum: [CREATE, APPEND, ADD_COLUMN]}
+        state: {type: string, enum: [PENDING, RUNNING, COMPLETED, FAILED, UNCERTAIN]}
+        snapshot_id: {type: [string, 'null']}
+        staging_ms: {type: [integer, 'null']}
+        write_ms: {type: [integer, 'null']}
+        verification_ms: {type: [integer, 'null']}
+        error: {type: [string, 'null']}
+    IcebergSnapshot:
+      type: object
+      properties:
+        snapshot_id: {type: string}
+        parent_id: {type: [string, 'null']}
+        committed_at: {type: string, format: date-time}
+        operation: {type: string}
+        added_files: {type: [integer, 'null']}
+        removed_files: {type: [integer, 'null']}
+        added_rows: {type: [integer, 'null']}
+        removed_rows: {type: [integer, 'null']}
+    IcebergMetadata:
+      type: object
+      properties:
+        table: {$ref: '#/components/schemas/IcebergTable'}
+        location: {type: string}
+        rows: {type: integer}
+        bytes: {type: integer}
+        files: {type: integer}
+        snapshot: {$ref: '#/components/schemas/IcebergSnapshot'}
+        modified_at: {type: string, format: date-time}
+        fields: {type: array, items: {type: object, properties: {name: {type: string}, type: {type: string}, policy: {type: string}}}}
+    IcebergPreview:
+      type: object
+      properties:
+        snapshot_id: {type: string}
+        historical: {type: boolean}
+        columns: {type: array, items: {type: string}}
+        rows: {type: array, items: {type: array, items: {type: [string, 'null']}}}
+        truncated: {type: boolean}
     P5Scenario:
       type: object
       required: [label, format, compression, partition_by, batch_size]

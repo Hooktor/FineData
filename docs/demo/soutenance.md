@@ -73,3 +73,13 @@ Le contrat CSV FineData distingue NULL, chaîne vide et marqueur NULL littéral,
 - Si le temps manque, présenter la campagne Small persistée et les captures du rapport. L’exécution fraîche prend plusieurs minutes et demande une pile au repos.
 - Présenter les résultats SQL CSV sous le libellé **CSV → Parquet dérivé**. La lecture SQL CSV native est indisponible.
 - La qualification couvre Small et Medium sur la pile locale existante. L’installation sur une base neuve, le profil Large et le cache froid restent non qualifiés. Le RBAC applicatif reste à implémenter. [Limites P5](../infrastructure/p5-qualification.md#limites)
+
+## Extension Iceberg en trois minutes
+
+Si la pile a été démarrée avec [le fichier Compose P6](../infrastructure/p6-local.md#activer-iceberg), ouvrir [Invoice dans le catalogue Iceberg](http://127.0.0.1:4200/catalog/iceberg/d86698ba-12cd-36a0-b8b0-7f198ad1f02e). Les campagnes Small et Medium restent disponibles dans Benchmarks.
+
+1. Montrer la distinction entre **Apache Iceberg v2** et **Parquet**. La table contient 360 lignes, suit `month(invoice_date)` et utilise un bucket dédié.
+2. Ouvrir **Snapshots**. Le snapshot initial `5516828541592109281` contient 180 lignes. Le snapshot courant `3836895655336592758` ajoute 180 lignes. Choisir l’aperçu historique et la comparaison. Les sommes de référence sont 17 205,30 et 47 046,60, vérifiées contre SQL Server.
+3. Ouvrir **Schema** pour montrer la colonne nullable `qualification_note`. Montrer ensuite [Customer](http://127.0.0.1:4200/catalog/iceberg/29d99f1b-3bc8-3410-8280-2fc4c98ee656) et les politiques de masquage. Un append ajoute un lot Parquet explicite. Les tables et snapshots de démonstration existent déjà.
+
+Pour montrer le Time Travel, comparer les snapshots dans le catalogue puis ouvrir SQL Explorer et exécuter la requête Invoice avec `FOR VERSION AS OF` ou `FOR TIMESTAMP AS OF`. SQL Explorer reste en lecture seule. Le [rapport P6](../infrastructure/p6-qualification.md#time-travel-et-intégrité) donne les requêtes et les résultats attendus.

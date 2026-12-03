@@ -13,3 +13,7 @@ Lire `docs/infrastructure/local.md`, `docs/architecture/security.md` et ADR.
 - Vérifier `docker compose config`, démarrage, health, smoke tests, redémarrage, sauvegarde/restauration ; pas de `down -v`, pas de données perdues lors de mise à jour. Scripts Windows/Linux/macOS documentés et testés sur plateformes déclarées. CI GitHub tests uniquement, pas de push/deploiement automatique.
 
 Acceptation : installation reproductible sur machine propre, commandes documentées, résultats et limites, aucun port/secret exposé inutilement, profil streaming non obligatoire.
+
+## Profil d’installation Iceberg
+
+Le fichier `compose.p6.yaml` active Iceberg sur le Trino et le Hive Metastore existants. Provisionner une identité S3 dédiée à partir d’un secret local. La politique du lecteur P6 doit conserver les chemins de lecture Hive existants. Vérifier la configuration Compose avec et sans le fichier additionnel. Consulter `docs/infrastructure/p6-local.md`.

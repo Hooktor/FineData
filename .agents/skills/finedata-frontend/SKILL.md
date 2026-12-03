@@ -13,3 +13,7 @@ Lire `docs/ux/README.md`, `docs/api/openapi.yaml` (routes utiles), et `docs/ux/w
 - Données réelles via FineData API ; mocks uniquement développement/test clairement signalés. États loading/empty/error/success, validation, protection contre double clic, pagination, preview et query bornées.
 
 Acceptation : tests Angular, E2E Playwright contre backend réel pour parcours principal et erreurs, revue Impeccable, clavier/accessibilité, aucun faux succès. Documenter écarts au PDF et demander validation des changements de parcours.
+
+## Catalogue Iceberg
+
+Distinguer format de table et format de fichier dans l’assistant et dans le catalogue. Utiliser les identifiants de snapshot sous forme de chaînes. Montrer l’état réel de l’opération, la version prévisualisée et les métriques de comparaison. Conserver la présentation des tables Hive et désactiver les choix Iceberg si le profil n’est pas actif.

@@ -5,6 +5,7 @@ Projet local de Data Engineering avec Angular, Spring Boot, stockage objet S3 et
 **État actuel** — exploration SQL Server, ingestion protégée vers RustFS, publication dans Hive, SQL Explorer et campagnes de benchmark reproductibles.
 
 - [Démarrage local P5](docs/infrastructure/p5-local.md), [parcours de soutenance](docs/demo/soutenance.md) et [qualification P5](docs/infrastructure/p5-qualification.md)
+- [Extension locale Iceberg P6](docs/infrastructure/p6-local.md) et [qualification Iceberg](docs/infrastructure/p6-qualification.md)
 - [Démarrage P4](docs/infrastructure/p4-local.md) et [migration P3](docs/infrastructure/p3-local.md)
 - [Qualification P4 et captures](docs/infrastructure/p4-qualification.md)
 - [Qualification P1](docs/infrastructure/p1-qualification.md), [qualification P2](docs/infrastructure/p2-demo.md#qualification-observée) et [qualification P3](docs/infrastructure/p3-qualification.md)

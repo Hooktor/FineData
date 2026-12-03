@@ -1,0 +1,35 @@
+services:
+  rustfs-iceberg-init:
+    image: finedata-local/rustfs-init:0.1.38-p1
+    pull_policy: never
+    profiles: [analytics, qualification]
+    entrypoint: [bash, /opt/finedata/init-iceberg.sh]
+    depends_on:
+      rustfs-init:
+        condition: service_completed_successfully
+    secrets: [rustfs_admin, rustfs_iceberg_writer]
+    volumes:
+      - ./infra/rustfs/init-iceberg.sh:/opt/finedata/init-iceberg.sh:ro
+      - ./infra/rustfs/iceberg-read-policy.json:/opt/finedata/iceberg-read-policy.json:ro
+      - ./infra/rustfs/iceberg-write-policy.json:/opt/finedata/iceberg-write-policy.json:ro
+    networks: [lake]
+    mem_limit: 128m
+    cpus: 0.5
+
+  trino:
+    entrypoint: [bash, /opt/finedata/trino-p6.sh]
+    depends_on:
+      rustfs-iceberg-init:
+        condition: service_completed_successfully
+    secrets: [rustfs_reader, rustfs_iceberg_writer]
+    volumes:
+      - ./infra/trino/iceberg.properties:/etc/trino/catalog/iceberg.properties:ro
+      - ./infra/trino/trino-p6.sh:/opt/finedata/trino-p6.sh:ro
+
+  app-api:
+    environment:
+      FINEDATA_ICEBERG_ENABLED: "true"
+
+secrets:
+  rustfs_iceberg_writer:
+    file: ${FINEDATA_SECRET_DIR:-./local-data/secrets}/rustfs-iceberg-writer

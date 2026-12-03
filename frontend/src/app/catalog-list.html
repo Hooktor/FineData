@@ -2,7 +2,7 @@
   <div class="page-heading"><div>
     <h1>{{catalogMode ? 'Data Catalog' : 'Storage'}}</h1>
     <p>{{catalogMode ? 'Parcourez les tables accessibles depuis SQL Explorer.' : 'Suivez la publication et consultez les fichiers vérifiés dans RustFS.'}}</p>
-  </div><a class="button" [routerLink]="catalogMode ? '/sql' : '/storage/jobs'">{{catalogMode ? 'SQL Explorer' : 'Storage Jobs'}} <fd-icon name="chevron"/></a></div>
+  </div><div class="benchmark-actions">@if (icebergEnabled()) { <a class="button" routerLink="/catalog/iceberg">Tables Iceberg</a> }<a class="button" [routerLink]="catalogMode ? '/sql' : '/storage/jobs'">{{catalogMode ? 'SQL Explorer' : 'Storage Jobs'}} <fd-icon name="chevron"/></a></div></div>
   <div [class.explorer-layout]="catalogMode">
     @if(catalogMode){<aside class="surface tree" aria-label="Arborescence du catalogue">
       <h2>Catalogues</h2>
@@ -25,7 +25,7 @@
             <table><thead><tr><th>Dataset</th><th>Format</th><th>Lignes</th><th>Taille</th><th>Publication</th></tr></thead><tbody>
               @for(dataset of result.items;track dataset.id){<tr>
                 <td><a class="job-link" [routerLink]="[catalogMode ? '/catalog' : '/storage/datasets',dataset.id]">{{dataset.name}}</a><small>{{dataset.source_schema}}.{{dataset.source_table}}</small></td>
-                <td>{{dataset.format}}<small>{{dataset.compression}}</small></td>
+                <td>{{dataset.format}}<small>{{dataset.compression}}@if (catalogMode) { · Hive External }</small></td>
                 <td>{{dataset.rows | number}}</td><td>{{dataset.bytes | number}} octets</td>
                 <td><span class="job-state" [attr.data-state]="tone(dataset.state)">{{labels[dataset.state]}}</span></td>
               </tr>}
