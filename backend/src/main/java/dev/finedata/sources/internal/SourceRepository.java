@@ -11,9 +11,9 @@ interface SourceRepository extends JpaRepository<SourceRow, UUID> {
             select s from SourceRow s where
             (locate(lower(:term),lower(s.name)) > 0 or locate(lower(:term),lower(s.host)) > 0
              or locate(lower(:term),lower(s.databaseName)) > 0)
-            and (:status is null or s.status = :status)
+            and (:engine = '' or s.engine = :engine)
             """)
-    Page<SourceRow> search(@Param("term") String term, @Param("status") SourceContracts.Status status, Pageable page);
+    Page<SourceRow> search(@Param("term") String term, @Param("engine") String engine, Pageable page);
 
     @Modifying
     @Query("""

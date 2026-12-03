@@ -1,0 +1,66 @@
+services:
+  app-api:
+    image: finedata-local/api:0.7.0
+    environment:
+      FINEDATA_ALLOWED_TARGETS: ${FINEDATA_ALLOWED_TARGETS:-demo-sqlserver:1433,host.docker.internal:1433},demo-postgres:5432,demo-mysql:3306
+
+  app-ui:
+    image: finedata-local/ui:0.7.0
+
+  demo-postgres:
+    profiles: [demo-postgres]
+    image: postgres:17.12-bookworm@sha256:1eff563f6c868b9b433566e9f3cf6e5c79fbd3b95bf70ec7277d376cdbfc50d7
+    environment:
+      POSTGRES_DB: finedata_demo
+      POSTGRES_PASSWORD_FILE: /run/secrets/p7-postgres-admin
+      FINEDATA_DEMO_CUSTOMERS: ${FINEDATA_DEMO_CUSTOMERS:-100}
+    command: [postgres, -c, shared_buffers=96MB]
+    secrets: [p7-postgres-admin, p7-postgres-reader]
+    volumes:
+      - p7_postgres_data:/var/lib/postgresql/data
+      - ./infra/demo/postgres/init.sh:/docker-entrypoint-initdb.d/10-finedata.sh:ro
+      - ./infra/demo/postgres/seed.sql:/opt/finedata/seed.sql:ro
+    networks: [source-access]
+    mem_limit: 512m
+    cpus: 1
+    healthcheck:
+      test: [CMD-SHELL, 'PGPASSWORD=$$(cat /run/secrets/p7-postgres-reader) psql -h 127.0.0.1 -U finedata_reader -d finedata_demo -Atqc "SELECT 1 FROM demo.customer LIMIT 1" | grep -qx 1']
+      interval: 5s
+      timeout: 4s
+      retries: 24
+
+  demo-mysql:
+    profiles: [demo-mysql]
+    image: mysql:8.4.13@sha256:dda33f32f0a2dce4cdbf3ffc3ea4db2a99d8f3fa4f22ad41986995f5b9fa46e5
+    environment:
+      MYSQL_DATABASE: finedata_demo
+      MYSQL_ROOT_PASSWORD_FILE: /run/secrets/p7-mysql-admin
+      FINEDATA_DEMO_CUSTOMERS: ${FINEDATA_DEMO_CUSTOMERS:-100}
+    command: [mysqld, --innodb-buffer-pool-size=128M, --max-connections=25, --performance-schema=ON]
+    secrets: [p7-mysql-admin, p7-mysql-reader]
+    volumes:
+      - p7_mysql_data:/var/lib/mysql
+      - ./infra/demo/mysql/init.sh:/docker-entrypoint-initdb.d/10-finedata.sh:ro
+      - ./infra/demo/mysql/seed.sql:/opt/finedata/seed.sql:ro
+    networks: [source-access]
+    mem_limit: 768m
+    cpus: 1
+    healthcheck:
+      test: [CMD-SHELL, 'MYSQL_PWD=$$(cat /run/secrets/p7-mysql-reader) mysql --protocol TCP -h 127.0.0.1 -u finedata_reader -N -B finedata_demo -e "SELECT 1 FROM customer LIMIT 1" | grep -qx 1']
+      interval: 5s
+      timeout: 4s
+      retries: 36
+
+volumes:
+  p7_postgres_data:
+  p7_mysql_data:
+
+secrets:
+  p7-postgres-admin:
+    file: ${FINEDATA_SECRET_DIR:-./local-data/secrets}/p7-postgres-admin
+  p7-postgres-reader:
+    file: ${FINEDATA_SECRET_DIR:-./local-data/secrets}/p7-postgres-reader
+  p7-mysql-admin:
+    file: ${FINEDATA_SECRET_DIR:-./local-data/secrets}/p7-mysql-admin
+  p7-mysql-reader:
+    file: ${FINEDATA_SECRET_DIR:-./local-data/secrets}/p7-mysql-reader

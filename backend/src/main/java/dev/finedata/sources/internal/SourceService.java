@@ -32,13 +32,13 @@ class SourceService implements SourceReader {
 
     List<ConnectorManager.Capability> capabilities() { return connectors.capabilities(); }
 
-    Listing<Source> list(String term, Status status, int page, int size) {
+    Listing<Source> list(String term, Status status, String engine, int page, int size) {
         var sort = Sort.by("name", "id");
         if (status == null) {
-            var result = repository.search(term, null, PageRequest.of(page, size, sort));
+            var result = repository.search(term, engine, PageRequest.of(page, size, sort));
             return new Listing<>(result.stream().map(this::view).toList(), page, size, result.getTotalElements());
         }
-        var results = repository.search(term, null, Pageable.unpaged(sort)).stream().map(this::view)
+        var results = repository.search(term, engine, Pageable.unpaged(sort)).stream().map(this::view)
                 .filter(source -> source.status() == status).toList();
         return slice(results, page, size);
     }

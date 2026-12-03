@@ -17,3 +17,7 @@ Acceptation : tests Angular, E2E Playwright contre backend réel pour parcours p
 ## Catalogue Iceberg
 
 Distinguer format de table et format de fichier dans l’assistant et dans le catalogue. Utiliser les identifiants de snapshot sous forme de chaînes. Montrer l’état réel de l’opération, la version prévisualisée et les métriques de comparaison. Conserver la présentation des tables Hive et désactiver les choix Iceberg si le profil n’est pas actif.
+
+## Connecteurs P7
+
+Afficher le moteur et les modes renvoyés par l’API. Garder les composants existants pour le diagnostic, l’exploration et l’ingestion. En MySQL, présenter le catalogue comme une base. Masquer identifiants et mots de passe dans les captures de démonstration.

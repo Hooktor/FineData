@@ -24,9 +24,10 @@ class SourcesController {
     @GetMapping("/sources")
     Listing<Source> list(@RequestParam(defaultValue = "") @Size(max = 200) String search,
                          @RequestParam(required = false) Status status,
+                         @RequestParam(defaultValue = "") @Pattern(regexp = "|sqlserver|postgresql|mysql") String engine,
                          @RequestParam(defaultValue = "0") @Min(0) int page,
                          @RequestParam(defaultValue = "25") @Min(1) @Max(100) int size) {
-        return sources.list(search, status, page, size);
+        return sources.list(search, status, engine, page, size);
     }
 
     @GetMapping("/sources/{id}")

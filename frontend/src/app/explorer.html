@@ -12,7 +12,7 @@
     <div class="explorer-layout">
       <aside class="surface tree" aria-label="Schémas et tables">
         <h2>Catalogue</h2>
-        <label>Schéma <select [value]="schema" (change)="chooseSchema($any($event.target).value)">@for(item of schemas();track item){<option [value]="item">{{item}}</option>}</select></label>
+        <label>{{source()?.engine === 'mysql' ? 'Base MySQL' : 'Schéma'}} <select [value]="schema" (change)="chooseSchema($any($event.target).value)">@for(item of schemas();track item){<option [value]="item">{{item}}</option>}</select></label>
         <div class="tree-title">Tables <span>{{total}}</span></div>
         @for(table of tables();track table.id){
           <button [class.selected]="selected()?.id===table.id" [attr.aria-pressed]="selected()?.id===table.id" class="tree-button" (click)="choose(table)"><fd-icon name="table"/> <span>{{table.name}}</span></button>
@@ -21,7 +21,7 @@
       </aside>
       <section class="surface explorer-content">
         @if(selected(); as table){
-          <div class="detail-heading"><span class="engine-icon"><fd-icon name="table"/></span><div><h2>{{table.name}}</h2><p class="technical">{{table.schema}}.{{table.name}}</p></div><a class="button primary ingest-link" [routerLink]="['/explorer', id, 'ingest', table.id]">Nouvelle ingestion</a></div>
+          <div class="detail-heading"><span class="engine-icon"><fd-icon name="table"/></span><div><h2>{{table.name}}</h2><p class="technical">{{table.schema}}.<wbr>{{table.name}}</p></div><a class="button primary ingest-link" [routerLink]="['/explorer', id, 'ingest', table.id]">Nouvelle ingestion</a></div>
           <div class="tabbar" aria-label="Contenu de la table">
             <button [class.selected]="tab==='columns'" [attr.aria-pressed]="tab==='columns'" (click)="tab='columns'">Colonnes</button>
             <button [class.selected]="tab==='preview'" [attr.aria-pressed]="tab==='preview'" (click)="showPreview()">Aperçu des données</button>

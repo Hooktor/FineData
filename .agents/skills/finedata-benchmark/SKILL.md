@@ -13,3 +13,7 @@ Lire `docs/benchmarks/protocol.md` et `docs/testing/strategy.md`. Vérifier donn
 - DuckDB Appender et Iceberg uniquement comme scénarios distincts ; ne pas utiliser chiffres FinLake comme résultats FineData. Aucun graphique sans données mesurées ; labels fictifs uniquement maquette explicitement indiquée.
 
 Acceptation : tableau réel exportable, script reproductible, configurations, explications des écarts et limites, décisions d'optimisation basées sur mesures.
+
+## Connecteurs P7
+
+Pour comparer CSV et Parquet sur PostgreSQL ou MySQL, utiliser le même jeu figé, la même sélection et les agrégats SQL de référence lus indépendamment sur la base source. Les requêtes analytiques du scénario CSV portent sur le Parquet dérivé. Garder les campagnes historiques P5 intactes.

@@ -24,7 +24,9 @@ public class ConnectorManager {
         this.settings = settings;
     }
 
-    public record Capability(String engine, String label, int defaultPort, boolean supported, boolean tlsSupported) {}
+    public enum Mode { JDBC_BATCH, CDC_STREAMING }
+    public record Capability(String engine, String label, int defaultPort, boolean supported, boolean tlsSupported,
+                             List<Mode> modes) {}
     public record Progress(String name, String status, String message, Long durationMs) {}
     public record Outcome(boolean succeeded, String version, String code, String message) {}
 
@@ -35,16 +37,19 @@ public class ConnectorManager {
 
     private Capability capability(String engine, String label, int port) {
         boolean supported = connectors.stream().anyMatch(connector -> engine.equals(connector.engine()));
-        return new Capability(engine, label, port, supported, supported);
+        return new Capability(engine, label, port, supported, supported, supported ? List.of(Mode.JDBC_BATCH) : List.of());
     }
 
     public void validate(ConnectionConfig config) {
-        connector(config);
+        var dialect = connector(config);
         if (!settings.allowedTargets().contains(config.host().toLowerCase(Locale.ROOT) + ":" + config.port())) {
             throw new ApiFailure(HttpStatus.UNPROCESSABLE_ENTITY, "TARGET_DENIED", "Hôte et port absents de la liste autorisée.");
         }
         if (!config.tlsEnabled() && config.trustServerCertificate()) {
             throw new ApiFailure(HttpStatus.UNPROCESSABLE_ENTITY, "INVALID_TLS", "La dérogation de certificat nécessite TLS.");
+        }
+        if (!dialect.validDatabase(config.database())) {
+            throw new ApiFailure(HttpStatus.UNPROCESSABLE_ENTITY, "INVALID_DATABASE", "Le nom de la base n’est pas pris en charge.");
         }
     }
 
@@ -54,6 +59,8 @@ public class ConnectorManager {
     }
 
     public Outcome diagnose(ConnectionConfig config, Consumer<Progress> observer) {
+        validate(config);
+        var dialect = connector(config);
         long networkStart = System.nanoTime();
         observer.accept(new Progress("NETWORK", "RUNNING", "Ouverture d’une connexion TCP.", null));
         try (var socket = new Socket()) {
@@ -71,7 +78,7 @@ public class ConnectorManager {
         observer.accept(new Progress("AUTHENTICATION", "NOT_ISOLABLE", "Le pilote ouvre la session et sélectionne la base ensemble.", null));
         long databaseStart = System.nanoTime();
         observer.accept(new Progress("DATABASE", "RUNNING", "Ouverture JDBC et vérification de la base.", null));
-        try (var connection = connector(config).open(config); var statement = connection.createStatement()) {
+        try (var connection = dialect.open(config); var statement = connection.createStatement()) {
             statement.setQueryTimeout(config.timeoutSeconds());
             try (var result = statement.executeQuery("SELECT 1")) {
                 if (!result.next() || result.getInt(1) != 1) {
@@ -87,10 +94,9 @@ public class ConnectorManager {
             observer.accept(new Progress("DATABASE", "PASSED", "La base a répondu à SELECT 1.", elapsed(databaseStart)));
             return new Outcome(true, connection.getMetaData().getDatabaseProductVersion(), null, "Connexion vérifiée.");
         } catch (SQLException error) {
-            String code = error.getErrorCode() == 18456 || "28000".equals(error.getSQLState()) ? "AUTHENTICATION_REJECTED"
-                    : error.getErrorCode() == 4060 ? "DATABASE_REJECTED" : isTls(error) ? "TLS_REJECTED" : "JDBC_CONNECTION_FAILED";
+            String code = isTls(error) ? "TLS_REJECTED" : dialect.diagnosticCode(error);
             String advice = switch (code) {
-                case "AUTHENTICATION_REJECTED" -> "Vérifiez le compte SQL Server et le mot de passe.";
+                case "AUTHENTICATION_REJECTED" -> dialect.authenticationAdvice();
                 case "DATABASE_REJECTED" -> "Vérifiez le nom de la base et les droits du compte.";
                 case "TLS_REJECTED" -> "Vérifiez la chaîne de confiance et le nom du certificat du serveur.";
                 default -> "Vérifiez les paramètres TLS, les droits et la disponibilité de la base.";
@@ -118,19 +124,25 @@ public class ConnectorManager {
     private long elapsed(long from) { return (System.nanoTime() - from) / 1_000_000; }
 
     public List<String> schemas(ConnectionConfig config) {
-        return withConnection(config, connection -> tables(connection).stream().map(Table::schema).distinct().sorted().toList());
+        return tables(config).stream().map(Table::schema).distinct().sorted().toList();
     }
 
     public List<Table> tables(ConnectionConfig config) {
-        return withConnection(config, this::tables);
+        return withConnection(config, connection -> tables(connection, connector(config)));
     }
 
     public Table table(ConnectionConfig config, String id) {
-        return withConnection(config, connection -> withKeys(connection, findTable(connection, id)));
+        var dialect = connector(config);
+        return withConnection(config, connection -> {
+            var table = withKeys(connection, dialect, findTable(connection, dialect, id));
+            return new Table(table.id(), table.catalog(), table.schema(), table.name(), table.type(),
+                    table.primaryKey(), foreignKeys(connection, dialect, table));
+        });
     }
 
     public List<Column> columns(ConnectionConfig config, String id) {
-        return withConnection(config, connection -> columns(connection, findTable(connection, id)));
+        var dialect = connector(config);
+        return withConnection(config, connection -> columns(connection, dialect, findTable(connection, dialect, id)));
     }
 
     @FunctionalInterface
@@ -140,27 +152,25 @@ public class ConnectorManager {
 
     public <T> T scan(ConnectionConfig config, String id, List<String> names, int fetchSize,
                       int limit, List<String> orderColumns, Projection<T> projection) {
+        var dialect = connector(config);
         return withConnection(config, connection -> {
-            var table = withKeys(connection, findTable(connection, id));
+            var table = withKeys(connection, dialect, findTable(connection, dialect, id));
             var available = new HashMap<String, Column>();
-            columns(connection, table).forEach(column -> available.put(column.name(), column));
+            columns(connection, dialect, table).forEach(column -> available.put(column.name(), column));
             if (names.isEmpty() || !available.keySet().containsAll(names) || !names.containsAll(orderColumns)) {
                 throw new ApiFailure(HttpStatus.UNPROCESSABLE_ENTITY, "INVALID_PROJECTION",
                         "Une colonne demandée est absente de la table.");
             }
             var selected = names.stream().map(available::get).toList();
-            var dialect = connector(config);
-            var expressions = names.stream().map(dialect::quote).toList();
+            var expressions = selected.stream().map(dialect::scanColumn).toList();
             var qualified = dialect.quote(table.schema()) + "." + dialect.quote(table.name());
-            var order = orderColumns.isEmpty() ? "" : " ORDER BY " + String.join(", ",
-                    orderColumns.stream().map(dialect::quote).toList());
             var sql = limit > 0 ? dialect.previewSql(qualified, expressions, table.primaryKey(), limit)
-                    : "SELECT " + String.join(", ", expressions) + " FROM " + qualified + order;
-            connection.setReadOnly(true);
-            try (var statement = connection.createStatement(ResultSet.TYPE_FORWARD_ONLY, ResultSet.CONCUR_READ_ONLY)) {
+                    : "SELECT " + String.join(", ", expressions) + " FROM " + qualified + dialect.orderBy(orderColumns);
+            dialect.prepareScan(connection);
+            try (var statement = connection.prepareStatement(sql, ResultSet.TYPE_FORWARD_ONLY, ResultSet.CONCUR_READ_ONLY)) {
                 statement.setFetchSize(fetchSize);
                 statement.setQueryTimeout(limit > 0 ? config.timeoutSeconds() : 600);
-                try (var rows = statement.executeQuery(sql)) {
+                try (var rows = statement.executeQuery()) {
                     return projection.read(table, selected, rows);
                 }
             }
@@ -171,14 +181,15 @@ public class ConnectorManager {
         int requested = Math.min(limit, settings.previewLimit());
         var dialect = connector(config);
         return withConnection(config, connection -> {
-            Table table = withKeys(connection, findTable(connection, id));
-            List<Column> columns = columns(connection, table);
+            Table table = withKeys(connection, dialect, findTable(connection, dialect, id));
+            List<Column> columns = columns(connection, dialect, table);
             if (columns.isEmpty()) {
                 throw new ApiFailure(HttpStatus.NOT_FOUND, "NO_VISIBLE_COLUMNS", "Aucune colonne n’est accessible.");
             }
             int rowLimit = Math.min(requested, Math.max(1, 2048 / columns.size()));
             String name = dialect.quote(table.schema()) + "." + dialect.quote(table.name());
-            var expressions = columns.stream().map(column -> projection(column, dialect)).toList();
+            var expressions = columns.stream().map(dialect::previewColumn).toList();
+            connection.setReadOnly(true);
             try (var statement = connection.createStatement()) {
                 statement.setQueryTimeout(config.timeoutSeconds());
                 try (var results = statement.executeQuery(dialect.previewSql(name, expressions, table.primaryKey(), rowLimit + 1))) {
@@ -186,7 +197,9 @@ public class ConnectorManager {
                     while (rows.size() < rowLimit && results.next()) {
                         var row = new ArrayList<>();
                         for (int i = 1; i <= columns.size(); i++) {
-                            row.add(jsonValue(results.getObject(i)));
+                            var value = columns.get(i - 1).jdbcType() == Types.TIMESTAMP_WITH_TIMEZONE
+                                    ? results.getObject(i, java.time.OffsetDateTime.class) : results.getObject(i);
+                            row.add(jsonValue(value));
                         }
                         rows.add(row);
                     }
@@ -196,21 +209,11 @@ public class ConnectorManager {
         });
     }
 
-    private String projection(Column column, Connector dialect) {
-        String name = dialect.quote(column.name());
-        return switch (column.jdbcType()) {
-            case Types.VARCHAR, Types.NVARCHAR, Types.LONGVARCHAR, Types.LONGNVARCHAR, Types.CLOB, Types.NCLOB, Types.SQLXML ->
-                    "CONVERT(nvarchar(4000), " + name + ")";
-            case Types.BINARY, Types.VARBINARY, Types.LONGVARBINARY, Types.BLOB ->
-                    "CONVERT(varbinary(128), " + name + ")";
-            default -> name;
-        };
-    }
-
     private Object jsonValue(Object value) {
         return switch (value) {
             case null -> null;
             case java.math.BigDecimal decimal -> decimal.toPlainString();
+            case java.math.BigInteger integer -> integer.toString();
             case Long number -> number.toString();
             case byte[] bytes -> HexFormat.of().formatHex(bytes);
             case Number number -> Double.isFinite(number.doubleValue()) ? number : number.toString();
@@ -219,14 +222,14 @@ public class ConnectorManager {
         };
     }
 
-    private List<Table> tables(Connection connection) throws SQLException {
+    private List<Table> tables(Connection connection, Connector dialect) throws SQLException {
         var tables = new ArrayList<Table>();
         try (var rows = connection.getMetaData().getTables(connection.getCatalog(), null, "%", new String[]{"TABLE", "VIEW"})) {
             while (rows.next()) {
                 String catalog = rows.getString("TABLE_CAT");
-                String schema = rows.getString("TABLE_SCHEM");
+                String schema = dialect.displayedSchema(catalog, rows.getString("TABLE_SCHEM"));
                 String name = rows.getString("TABLE_NAME");
-                if (schema != null && !Set.of("sys", "INFORMATION_SCHEMA").contains(schema)) {
+                if (dialect.visibleSchema(schema)) {
                     tables.add(new Table(id(catalog, schema, name), catalog, schema, name, rows.getString("TABLE_TYPE"), List.of()));
                 }
             }
@@ -234,14 +237,14 @@ public class ConnectorManager {
         return tables.stream().sorted(Comparator.comparing(Table::schema).thenComparing(Table::name)).toList();
     }
 
-    private Table findTable(Connection connection, String id) throws SQLException {
-        return tables(connection).stream().filter(table -> table.id().equals(id)).findFirst().orElseThrow(() ->
+    private Table findTable(Connection connection, Connector dialect, String id) throws SQLException {
+        return tables(connection, dialect).stream().filter(table -> table.id().equals(id)).findFirst().orElseThrow(() ->
                 new ApiFailure(HttpStatus.NOT_FOUND, "TABLE_NOT_FOUND", "La table est absente ou inaccessible."));
     }
 
-    private Table withKeys(Connection connection, Table table) throws SQLException {
+    private Table withKeys(Connection connection, Connector dialect, Table table) throws SQLException {
         var keys = new TreeMap<Integer, String>();
-        try (var rows = connection.getMetaData().getPrimaryKeys(table.catalog(), table.schema(), table.name())) {
+        try (var rows = connection.getMetaData().getPrimaryKeys(table.catalog(), dialect.metadataSchema(table), table.name())) {
             while (rows.next()) {
                 keys.put(rows.getInt("KEY_SEQ"), rows.getString("COLUMN_NAME"));
             }
@@ -249,25 +252,38 @@ public class ConnectorManager {
         return new Table(table.id(), table.catalog(), table.schema(), table.name(), table.type(), List.copyOf(keys.values()));
     }
 
-    private List<Column> columns(Connection connection, Table table) throws SQLException {
+    private List<ForeignKey> foreignKeys(Connection connection, Connector dialect, Table table) throws SQLException {
+        var keys = new ArrayList<ForeignKey>();
+        try (var rows = connection.getMetaData().getImportedKeys(table.catalog(), dialect.metadataSchema(table), table.name())) {
+            while (rows.next()) {
+                keys.add(new ForeignKey(rows.getString("FK_NAME"), rows.getInt("KEY_SEQ"), rows.getString("FKCOLUMN_NAME"),
+                        rows.getString("PKTABLE_CAT"), rows.getString("PKTABLE_SCHEM"),
+                        rows.getString("PKTABLE_NAME"), rows.getString("PKCOLUMN_NAME")));
+            }
+        }
+        return List.copyOf(keys);
+    }
+
+    private List<Column> columns(Connection connection, Connector dialect, Table table) throws SQLException {
         DatabaseMetaData metadata = connection.getMetaData();
         var columns = new ArrayList<Column>();
         String escape = metadata.getSearchStringEscape();
-        try (var rows = metadata.getColumns(table.catalog(), pattern(table.schema(), escape), pattern(table.name(), escape), "%")) {
+        try (var rows = metadata.getColumns(table.catalog(), pattern(dialect.metadataSchema(table), escape), pattern(table.name(), escape), "%")) {
             while (rows.next()) {
-                if (!table.schema().equals(rows.getString("TABLE_SCHEM")) || !table.name().equals(rows.getString("TABLE_NAME"))) {
+                if (!table.schema().equals(dialect.displayedSchema(rows.getString("TABLE_CAT"), rows.getString("TABLE_SCHEM")))
+                        || !table.name().equals(rows.getString("TABLE_NAME"))) {
                     continue;
                 }
-                columns.add(new Column(rows.getString("COLUMN_NAME"), rows.getString("TYPE_NAME"),
+                columns.add(dialect.exportColumn(new Column(rows.getString("COLUMN_NAME"), rows.getString("TYPE_NAME"),
                         rows.getInt("DATA_TYPE"), rows.getInt("NULLABLE") != DatabaseMetaData.columnNoNulls,
-                        (Integer) rows.getObject("COLUMN_SIZE"), nullableInt(rows, "DECIMAL_DIGITS"), rows.getInt("ORDINAL_POSITION")));
+                        nullableInt(rows, "COLUMN_SIZE"), nullableInt(rows, "DECIMAL_DIGITS"), rows.getInt("ORDINAL_POSITION"))));
             }
         }
         return columns.stream().sorted(Comparator.comparingInt(Column::ordinal)).toList();
     }
 
     private String pattern(String identifier, String escape) {
-        return identifier.replace(escape, escape + escape).replace("%", escape + "%").replace("_", escape + "_");
+        return identifier == null ? null : identifier.replace(escape, escape + escape).replace("%", escape + "%").replace("_", escape + "_");
     }
 
     private Integer nullableInt(ResultSet results, String name) throws SQLException {

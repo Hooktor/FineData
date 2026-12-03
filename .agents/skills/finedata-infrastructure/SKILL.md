@@ -17,3 +17,7 @@ Acceptation : installation reproductible sur machine propre, commandes document�
 ## Profil d’installation Iceberg
 
 Le fichier `compose.p6.yaml` active Iceberg sur le Trino et le Hive Metastore existants. Provisionner une identité S3 dédiée à partir d’un secret local. La politique du lecteur P6 doit conserver les chemins de lecture Hive existants. Vérifier la configuration Compose avec et sans le fichier additionnel. Consulter `docs/infrastructure/p6-local.md`.
+
+## Connecteurs P7
+
+compose.p7.yaml ajoute les profils demo-postgres et demo-mysql, chacun avec une base métier et un volume distincts. Le réseau source-access suffit. Les comptes de lecture et les mots de passe de démonstration proviennent de fichiers locaux distincts. Conserver les volumes et les empreintes des campagnes précédentes.
