@@ -6,6 +6,10 @@
   <div class="surface">
     <div class="toolbar">
       <label class="search"><fd-icon name="search"/><input aria-label="Rechercher des sources" placeholder="Rechercher par nom, hôte ou base" [value]="search" (input)="query($any($event.target).value)"></label>
+      <select aria-label="Filtrer par moteur" [value]="engine" (change)="filterEngine($any($event.target).value)">
+        <option value="">Tous les moteurs</option>
+        @for (entry of engines; track entry[0]) {<option [value]="entry[0]">{{entry[1]}}</option>}
+      </select>
       <div class="segmented" aria-label="Filtrer par statut">
         @for (entry of filters; track entry.value) {
           <button type="button" [class.selected]="entry.value === status" [attr.aria-pressed]="entry.value === status" (click)="filter(entry.value)">{{entry.label}}</button>
@@ -19,8 +23,8 @@
       <div class="empty" role="status"><span class="spinner"></span><p>Chargement des sources…</p></div>
     } @else if (!items().length) {
       <div class="empty">
-        <span class="empty-icon"><fd-icon [name]="search || status ? 'search' : 'database'"/></span>
-        @if (search || status) {
+        <span class="empty-icon"><fd-icon [name]="search || status || engine ? 'search' : 'database'"/></span>
+        @if (search || status || engine) {
           <h2>Aucune source ne correspond</h2><p>Essayez un autre nom, hôte ou filtre de statut.</p>
           <button class="button" (click)="clear()">Effacer les filtres</button>
         } @else {
@@ -35,7 +39,7 @@
         <tbody>
           @for (source of items(); track source.id) {
             <tr>
-              <td><div class="source-name"><span class="engine-icon"><fd-icon name="database"/></span><div><strong>{{source.name}}</strong><small>Microsoft SQL Server</small></div></div></td>
+              <td><div class="source-name"><span class="engine-icon"><fd-icon name="database"/></span><div><strong>{{source.name}}</strong><small>{{engineLabels[source.engine] || source.engine}}</small></div></div></td>
               <td><div class="technical">{{source.host}}:{{source.port}}</div><small>{{source.database}}</small></td>
               <td><span class="tag" [attr.data-state]="source.status"><i></i>{{statusLabel[source.status]}}</span></td>
               <td class="date">{{source.last_test_at ? (source.last_test_at | date:'dd/MM/yyyy HH:mm') : 'Jamais'}}</td>

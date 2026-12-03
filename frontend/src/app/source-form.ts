@@ -1,7 +1,7 @@
-import { Component, OnInit, OnDestroy, inject, signal } from '@angular/core';
+import { Component, OnInit, OnDestroy, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { Api, Connector, Diagnostic, Input, active, message } from './api';
+import { Api, Connector, Diagnostic, Input, active, message, engineLabels } from './api';
 import { Icon } from './icon';
 import { DiagnosticPanel } from './diagnostic-panel';
 
@@ -13,6 +13,13 @@ export class SourceForm implements OnInit, OnDestroy {
   private fb=inject(FormBuilder).nonNullable;
   engines=signal<Connector[]>([]);
   engine=signal('');
+  readonly selected = computed(() => this.engines().find(option => option.engine === this.engine()));
+  readonly engineLabel = computed(() => engineLabels[this.engine()] ?? this.engine());
+  readonly descriptions: Readonly<Record<string, string>> = {
+    sqlserver: 'Authentification SQL et navigation par schéma',
+    postgresql: 'Navigation par schéma et lecture par curseur',
+    mysql: 'Navigation par base et lecture par curseur'
+  };
   diagnostic=signal<Diagnostic|undefined>(undefined);
   error=signal('');
   busy=signal(false);
@@ -36,7 +43,7 @@ export class SourceForm implements OnInit, OnDestroy {
       this.engines.set(await this.api.connectors());
       if (this.id) {
         const source=await this.api.source(this.id);
-        this.engine.set(source.engine);
+        this.setEngine(source.engine);
         this.form.patchValue(source);
       }
     } catch (error: unknown) {
@@ -52,8 +59,15 @@ export class SourceForm implements OnInit, OnDestroy {
     this.form.controls.password.reset('');
   }
   choose(engine: Connector) {
-    this.engine.set(engine.engine);
+    this.setEngine(engine.engine);
     this.form.controls.port.setValue(engine.default_port);
+  }
+  private setEngine(engine: string) {
+    this.engine.set(engine);
+    this.form.controls.database.setValidators(engine === 'mysql'
+      ? [Validators.required, Validators.pattern('[a-zA-Z0-9_$-]{1,64}')]
+      : [Validators.required, Validators.maxLength(128)]);
+    this.form.controls.database.updateValueAndValidity();
   }
   private values(): Input {
     const value=this.form.getRawValue();

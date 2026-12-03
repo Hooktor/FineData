@@ -1,7 +1,7 @@
 import { Component, inject, signal, OnInit, OnDestroy } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { Api, Source, Status, active, message } from './api';
+import { Api, Source, Status, active, message, engineLabels } from './api';
 import { Icon } from './icon';
 
 export const statusLabel: Record<Status,string> = { CONNECTED:'Connectée', FAILED:'En échec', UNTESTED:'Non testée', TESTING:'Test en cours' };
@@ -22,6 +22,9 @@ export class SourceList implements OnInit, OnDestroy {
   size = 15;
   search = '';
   status: '' | Status = '';
+  engine = '';
+  readonly engineLabels = engineLabels;
+  readonly engines = Object.entries(engineLabels);
   readonly statusLabel = statusLabel;
   readonly filters: {value: '' | Status;label:string}[] = [
     {value:'',label:'Toutes'},{value:'CONNECTED',label:'Connectées'},{value:'FAILED',label:'En échec'},
@@ -36,7 +39,7 @@ export class SourceList implements OnInit, OnDestroy {
     this.loading.set(true);
     this.error.set('');
     try {
-      const result = await this.api.list(this.search, this.status, this.page, this.size);
+      const result = await this.api.list(this.search, this.status, this.page, this.size, this.engine);
       if (revision !== this.revision || this.stopped) return;
       if (!result.items.length && this.page > 0) {
         this.page--;
@@ -59,7 +62,8 @@ export class SourceList implements OnInit, OnDestroy {
   }
   filter(value: '' | Status) { this.status = value; this.page = 0; void this.load(); }
   go(page: number) { this.page = page; void this.load(); }
-  clear() { this.search = ''; this.filter(''); }
+  filterEngine(value: string) { this.engine = value; this.go(0); }
+  clear() { this.search = ''; this.engine = ''; this.filter(''); }
   async retest(source: Source) {
     this.activeId.set(source.id);
     this.notice.set('');

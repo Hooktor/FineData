@@ -2,8 +2,8 @@ openapi: 3.1.0
 info:
   title: FineData API
   version: 0.1.0
-  description: Local single-user API. P2 implements Sources and Explorer. Storage, catalog queries,
-    benchmarks and the dashboard are target contracts for later phases.
+  description: API locale mono-utilisateur pour les sources JDBC, l’ingestion, les catalogues Hive et Iceberg,
+    les requêtes en lecture seule et les benchmarks. Les capacités de connecteurs correspondent aux modes disponibles.
 servers:
 - url: /api/v1
   description: Same-origin local reverse proxy
@@ -101,6 +101,12 @@ paths:
         required: false
         schema:
           type: string
+      - name: engine
+        in: query
+        required: false
+        schema:
+          type: string
+          enum: [sqlserver, postgresql, mysql]
       - name: status
         in: query
         required: false
@@ -1465,12 +1471,19 @@ components:
         supported: &id010
           type: boolean
         tls_supported: *id010
+        modes:
+          type: array
+          description: Modes effectivement disponibles pour ce connecteur.
+          items:
+            type: string
+            enum: [JDBC_BATCH, CDC_STREAMING]
       required:
       - engine
       - label
       - default_port
       - supported
       - tls_supported
+      - modes
       additionalProperties: false
     SourceInput:
       type: object
@@ -1688,6 +1701,21 @@ components:
           type: array
           items:
             type: string
+        foreign_keys:
+          type: array
+          description: Une entrée par colonne, avec position dans la contrainte.
+          items:
+            type: object
+            properties:
+              name: {type: [string, 'null']}
+              position: {type: integer}
+              column: {type: string}
+              referenced_catalog: {type: [string, 'null']}
+              referenced_schema: {type: [string, 'null']}
+              referenced_table: {type: string}
+              referenced_column: {type: string}
+            required: [position, column, referenced_table, referenced_column]
+            additionalProperties: false
       required:
       - id
       - schema

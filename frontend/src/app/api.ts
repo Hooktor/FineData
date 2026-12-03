@@ -2,14 +2,18 @@ import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http'
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
-export interface Connector { engine: string; label: string; default_port: number; supported: boolean; tls_supported: boolean; }
+export interface Connector { engine: string; label: string; default_port: number; supported: boolean; tls_supported: boolean; modes: ('JDBC_BATCH' | 'CDC_STREAMING')[]; }
+export const engineLabels: Readonly<Record<string, string>> = {
+  sqlserver: 'Microsoft SQL Server', postgresql: 'PostgreSQL', mysql: 'MySQL'
+};
 export interface Input { engine: string; name: string; host: string; port: number; database: string; username: string; password: string; tls_enabled: boolean; trust_server_certificate: boolean; timeout_seconds: number; }
 export type Status = 'CONNECTED' | 'FAILED' | 'UNTESTED' | 'TESTING';
 export interface Source extends Omit<Input, 'password'> { id: string; status: Status; last_test_at: string | null; last_test_message: string | null; }
 export interface Page<T> { items: T[]; page: number; size: number; total: number; }
 export interface Step { name: string; status: string; message: string | null; duration_ms: number | null; }
 export interface Diagnostic { id: string; status: string; steps: Step[]; created_at: string; expires_at: string; duration_ms: number | null; server_version: string | null; error: {detail?: string; code?: string} | null; }
-export interface Table { id: string; catalog: string; schema: string; name: string; type: string; primary_key: string[]; }
+export interface ForeignKey { name: string | null; position: number; column: string; referenced_catalog: string | null; referenced_schema: string | null; referenced_table: string; referenced_column: string; }
+export interface Table { id: string; catalog: string; schema: string; name: string; type: string; primary_key: string[]; foreign_keys: ForeignKey[]; }
 export interface Column { name: string; source_type: string; jdbc_type: number; nullable: boolean; precision: number | null; scale: number | null; ordinal: number; }
 export interface Preview { columns: Column[]; rows: unknown[][]; truncated: boolean; }
 
@@ -30,8 +34,8 @@ export class Api {
   private readonly http = inject(HttpClient);
   private readonly root = '/api/v1';
   connectors() { return this.get<Connector[]>('/connectors'); }
-  list(search: string, status = '', page = 0, size = 15) {
-    return this.get<Page<Source>>('/sources', {search, status, page, size});
+  list(search: string, status = '', page = 0, size = 15, engine = '') {
+    return this.get<Page<Source>>('/sources', {search, status, page, size, engine});
   }
   source(id: string) { return this.get<Source>('/sources/' + id); }
   test(config: Input) { return firstValueFrom(this.http.post<Diagnostic>(this.root + '/connection-tests', config)); }

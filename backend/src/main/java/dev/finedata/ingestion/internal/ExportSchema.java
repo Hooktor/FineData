@@ -83,7 +83,7 @@ final class ExportSchema {
             case java.sql.Types.BIT, java.sql.Types.BOOLEAN -> Kind.BOOLEAN;
             case java.sql.Types.DATE -> Kind.DATE;
             case java.sql.Types.TIME -> Kind.TIME;
-            case java.sql.Types.TIMESTAMP -> Kind.TIMESTAMP;
+            case java.sql.Types.TIMESTAMP, java.sql.Types.TIMESTAMP_WITH_TIMEZONE -> Kind.TIMESTAMP;
             case java.sql.Types.BINARY, java.sql.Types.VARBINARY, java.sql.Types.LONGVARBINARY,
                  java.sql.Types.BLOB -> Kind.BINARY;
             default -> throw invalid("Type SQL non pris en charge pour l’export : " + column.sourceType());
@@ -112,7 +112,13 @@ final class ExportSchema {
                 case DECIMAL -> rows.getBigDecimal(index);
                 case DATE -> rows.getObject(index, LocalDate.class);
                 case TIME -> rows.getObject(index, LocalTime.class);
-                case TIMESTAMP -> rows.getObject(index, LocalDateTime.class);
+                case TIMESTAMP -> {
+                    if (binding.column().jdbcType() != java.sql.Types.TIMESTAMP_WITH_TIMEZONE) {
+                        yield rows.getObject(index, LocalDateTime.class);
+                    }
+                    var instant = rows.getObject(index, OffsetDateTime.class);
+                    yield instant == null ? null : instant.withOffsetSameInstant(ZoneOffset.UTC).toLocalDateTime();
+                }
             };
         } catch (IOException error) {
             throw new SQLException("Source value stream closed", error);

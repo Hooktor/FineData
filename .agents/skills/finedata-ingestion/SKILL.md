@@ -18,3 +18,7 @@ Acceptation : plusieurs chunks, source vide, crash/restart, retry, concurrence, 
 ## Destination Iceberg
 
 Choisir le format de table séparément du format de fichier. Réutiliser Spring Batch, le mapping et le masquage pour le lot Parquet. Distinguer la durée du staging de l’écriture Iceberg et de sa vérification. Un append référence un nouveau lot vérifié. Une réponse incertaine exige une réconciliation par lecture avant toute nouvelle mutation.
+
+## Connecteurs P7
+
+Le JDBC Batch P7 réutilise les étapes de protection, d’écriture Parquet ou CSV et de publication pour les trois moteurs. La matrice d’export documente les types non pris en charge et la convention UTC des instants. Ne pas activer de mode CDC tant que le pipeline réel n’est pas livré.

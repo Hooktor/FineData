@@ -14,3 +14,7 @@ Lire `docs/architecture/security.md`, `docs/api/openapi.yaml` (routes sources/te
 - Preview avec limite maximale et autorisations ; ne pas charger toute la table. Statut dernier test distinct de disponibilité temps réel.
 
 Acceptation : Testcontainers/Compose réels pour chaque moteur livré, credentials faux, base absente, TLS invalide, délai, annulation, pagination, types/colonnes. Aucun faux catalogue. Utiliser testing-pyramid et spring-security-review si pertinents.
+
+## Connecteurs P7
+
+P7 expose JDBC_BATCH pour SQL Server, PostgreSQL et MySQL. Conserver le contrat ConnectorManager commun et les paramètres de TLS, le dialecte, la portée du catalogue et la normalisation JDBC dans les adaptateurs. Préserver les identifiants techniques SQL Server. PostgreSQL exige une transaction de lecture sans autocommit pour son curseur. MySQL utilise un curseur serveur avec une instruction préparée. Préserver BIGINT UNSIGNED dans DECIMAL(20,0). Consulter docs/infrastructure/p7-local.md.
